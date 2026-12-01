@@ -111,7 +111,9 @@ body.kilit header,body.kilit main{display:none}
     <label class="f">Ek müşteri indirimi (₺)<input type="number" id="ekIndirim" value="0" step="500"></label>
     <label class="f"><b style="color:var(--acc2)">Paket toplam satış fiyatı (₺)</b><input type="number" id="paketFiyat" placeholder="boş = ürün fiyatları" step="1000" style="width:150px;border-color:var(--acc)"></label>
     <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
-    <label class="f">POS / taksit komisyonu % (gider −)<input type="number" id="posOran" value="0" step="0.25"></label>
+    <label class="f">Banka<select id="banka"><option value="">Havale / elle %</option></select></label>
+    <label class="f">Taksit<select id="taksit"><option value="1">Tek çekim</option><option value="2">2 taksit</option><option value="3">3 taksit</option><option value="4">4 taksit</option><option value="5">5 taksit</option><option value="6">6 taksit</option><option value="7">7 taksit</option><option value="8">8 taksit</option><option value="9">9 taksit</option></select></label>
+    <label class="f">POS / taksit komisyonu % (gider −)<input type="number" id="posOran" value="0" step="0.01"><span class="mut" id="posBilgi"></span></label>
     <label class="f">Satınalma primi % (girdi +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
     <label class="f">Personel satış primi % (gider −, satış üzerinden)<input type="number" id="satisPrimOran" value="1" step="0.25"></label>
     <span style="flex:1"></span>
@@ -283,6 +285,32 @@ const PK = (() => {
     return out.sort((x, y) => y.ust - x.ust); // en eski üstte
   }
 
+
+  // ---------- BANKA KOMİSYON ORANLARI ----------
+  // GENEL sayfası: başlık satırı banka adları, altında "KK TEK ÇEKİM", "KK n TAKSİT" satırları. Ayrıca "ALIŞVERİŞ KREDİSİ" gibi tekil oranlar.
+  function parseKomisyon(XLSX, wb) {
+    const bankalar = [], oranlar = {}, ekstra = [];
+    const tk = v => { const t = up(v).trim(); if (/TEK ÇEKİM/.test(t)) return 1; const m = t.match(/(\d+)\s*TAKSİT/); return m ? +m[1] : null; };
+    const ad = (wb.SheetNames.find(n => /GENEL/i.test(n))) || wb.SheetNames[0];
+    const R = rows(XLSX, wb.Sheets[ad]);
+    for (let r = 0; r < R.length && !bankalar.length; r++) {
+      if (tk(R[r + 1]?.[0]) !== 1) continue;
+      R[r].forEach((h, c) => { if (c > 0 && String(h).trim()) { const b = String(h).trim(); bankalar.push(b); oranlar[b] = {}; } });
+      for (let rr = r + 1; rr < R.length; rr++) {
+        const n = tk(R[rr][0]); if (!n) break;
+        R[r].forEach((h, c) => { const b = String(h).trim(); const v = num(R[rr][c]); if (c > 0 && b && v !== null) oranlar[b][n] = v; });
+      }
+    }
+    wb.SheetNames.forEach(n => {
+      const Q = rows(XLSX, wb.Sheets[n]);
+      Q.forEach((row, r) => row.forEach((v, c) => {
+        if (!/KREDİ/.test(up(v))) return; const o = num(row[c + 1]); if (o === null) return;
+        const ust = (Q[r - 1] || [])[c]; ekstra.push({ ad: (ust ? String(ust).trim() + ' ' : '') + String(v).trim(), oran: o });
+      }));
+    });
+    return { bankalar, oranlar, ekstra };
+  }
+
   // ---------- HESAP ----------
   // satirlar: [{kod, adet, tip:'paket'|'hediye', bip:bool, hak:bool}]
   // ayar: {fiyatTipi:'havale'|'tek'|'taksit', stokBaz:'toplam'|'horoz', hedefTL, hedefYuzde, bundleSecim:[{hak:bool, ind:bool, id}], ekIndirim}
@@ -380,7 +408,7 @@ const PK = (() => {
     };
   }
 
-  return { parseFiyat, parseToptan, parseStok, parseMaliyet, hesapla, db, norm, lotAt, stokKatmanlari };
+  return { parseFiyat, parseToptan, parseKomisyon, parseStok, parseMaliyet, hesapla, db, norm, lotAt, stokKatmanlari };
 })();
 
 
@@ -392,7 +420,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const trl = s => String(s ?? '').toLocaleLowerCase('tr-TR');
 const TIP_AD = { havale: 'HAVALE', tek: 'TEK ÇEKİM', taksit: 'TAKSİT' };
 
-const D = { fiyat: null, toptan: null, stok: null, maliyet: null };
+const D = { fiyat: null, toptan: null, stok: null, maliyet: null, komisyon: null };
 const META = {};
 let DB = null;
 let ST = { satirlar: [], bundle: {}, acik: {} };
@@ -405,9 +433,10 @@ function yukle(t, wb) {
   if (t === 'toptan') D.toptan = PK.parseToptan(XLSX, wb);
   if (t === 'stok') D.stok = PK.parseStok(XLSX, wb);
   if (t === 'maliyet') D.maliyet = PK.parseMaliyet(XLSX, wb);
+  if (t === 'komisyon') D.komisyon = PK.parseKomisyon(XLSX, wb);
 }
 async function repodanYukle() {
-  const AD = { fiyat: 'Fiyat', maliyet: 'Maliyet', toptan: 'Toptan', stok: 'Horoz stok' };
+  const AD = { fiyat: 'Fiyat', maliyet: 'Maliyet', toptan: 'Toptan', stok: 'Horoz stok', komisyon: 'Komisyon' };
   try {
     const r = await fetch('./manifest.json?_=' + Date.now());
     if (!r.ok) throw new Error('manifest.json bulunamadı');
@@ -427,7 +456,34 @@ async function repodanYukle() {
   } catch (e) { $('durum').textContent = '⚠ ' + e.message; }
   hazirla();
 }
+// ---------- banka komisyonu ----------
+const EN_IYI = '__eniyi__';
+function bankaListesi() {
+  const K = D.komisyon, sel = $('banka'), cur = ST.ayar?.banka || sel.value;
+  if (!K) return;
+  const sie = K.bankalar.filter(b => /SİEMENS/i.test(b)), sam = K.bankalar.filter(b => !/SİEMENS/i.test(b));
+  sel.innerHTML = '<option value="">Havale / elle %</option><option value="' + EN_IYI + '">⭐ En avantajlı Siemens bankası</option>'
+    + (sie.length ? '<optgroup label="Siemens">' + sie.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
+    + (sam.length ? '<optgroup label="Samsung">' + sam.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
+    + (K.ekstra.length ? '<optgroup label="Kredi">' + K.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+}
+function komisyonUygula() {
+  const K = D.komisyon, b = $('banka').value, n = +$('taksit').value || 1;
+  $('taksit').disabled = !b || b.startsWith('kredi:');
+  if (!K || !b) { $('posBilgi').textContent = ''; $('posOran').readOnly = false; return; }
+  let ad = b, o = null;
+  if (b.startsWith('kredi:')) { const e = K.ekstra[+b.slice(6)]; ad = e.ad; o = e.oran; }
+  else if (b === EN_IYI) {
+    K.bankalar.filter(x => /SİEMENS/i.test(x)).forEach(x => { const v = K.oranlar[x][n]; if (v != null && (o === null || v < o)) { o = v; ad = x; } });
+  } else o = K.oranlar[b]?.[n] ?? null;
+  $('posOran').readOnly = true;
+  if (o === null) { $('posOran').value = 0; $('posBilgi').textContent = `⚠ ${ad}: ${n === 1 ? 'tek çekim' : n + ' taksit'} oranı yok`; return; }
+  $('posOran').value = +(o * 100).toFixed(4);
+  $('posBilgi').textContent = `${ad} · ${b.startsWith('kredi:') ? 'kredi' : n === 1 ? 'tek çekim' : n + ' taksit'}`;
+}
 function hazirla() {
+  bankaListesi(); komisyonUygula();
   DB = D.fiyat ? PK.db(D.fiyat, D.toptan, D.stok, D.maliyet) : null;
   if (DB) {
     const g = [...new Set([...D.fiyat.urunler.values()].map(u => u.grup).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
@@ -594,8 +650,9 @@ function ozet() {
 
 // ---------- olaylar ----------
 arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
-const AYAR_ID = ['fiyatTipi', 'stokBaz', 'hedefTL', 'hedefYuzde', 'ekIndirim', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel'];
-[...AYAR_ID, 'sBaz', 'sGrup'].forEach(id => $(id).addEventListener('change', () => { ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
+const AYAR_ID = ['fiyatTipi', 'stokBaz', 'hedefTL', 'hedefYuzde', 'ekIndirim', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit'];
+[...AYAR_ID, 'sBaz', 'sGrup'].forEach(id => $(id).addEventListener('change', () => {
+  if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
 if (ST.ayar) Object.entries(ST.ayar).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
 document.addEventListener('change', e => {
