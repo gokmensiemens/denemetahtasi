@@ -77,6 +77,8 @@ tfoot td{font-weight:700;background:#f7f9fa}
 .sug td{cursor:default}
 .sug tr:hover td{background:#f3fbfb}
 .hide{display:none}
+.gid td{vertical-align:middle}
+.gid td:last-child{font-weight:600;font-size:13px;width:120px}
 #giris{position:fixed;inset:0;background:#0b2a3a;display:flex;align-items:center;justify-content:center;z-index:100}
 #giris form{background:#fff;border-radius:10px;padding:24px 28px;width:320px;display:flex;flex-direction:column;gap:10px}
 #giris h2{margin:0 0 4px;font-size:16px}
@@ -111,11 +113,7 @@ body.kilit header,body.kilit main{display:none}
     <label class="f">Ek müşteri indirimi (₺)<input type="number" id="ekIndirim" value="0" step="500"></label>
     <label class="f"><b style="color:var(--acc2)">Paket toplam satış fiyatı (₺)</b><input type="number" id="paketFiyat" placeholder="boş = ürün fiyatları" step="1000" style="width:150px;border-color:var(--acc)"></label>
     <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
-    <label class="f">Banka<select id="banka"><option value="">Havale / elle %</option></select></label>
-    <label class="f">Taksit<select id="taksit"><option value="1">Tek çekim</option><option value="2">2 taksit</option><option value="3">3 taksit</option><option value="4">4 taksit</option><option value="5">5 taksit</option><option value="6">6 taksit</option><option value="7">7 taksit</option><option value="8">8 taksit</option><option value="9">9 taksit</option></select></label>
-    <label class="f">POS / taksit komisyonu % (gider −)<input type="number" id="posOran" value="0" step="0.01"><span class="mut" id="posBilgi"></span></label>
-    <label class="f">Satınalma primi % (girdi +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
-    <label class="f">Personel satış primi % (gider −, satış üzerinden)<input type="number" id="satisPrimOran" value="1" step="0.25"></label>
+    <label class="f">Satınalma primi % (gelir +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
     <span style="flex:1"></span>
     <button class="ghost" id="kopyala">📋 Özeti kopyala</button>
     <button class="ghost" id="temizle">Paketi temizle</button>
@@ -136,7 +134,26 @@ body.kilit header,body.kilit main{display:none}
 </section>
 
 <section class="card">
-  <h2>3 · Hediye ürün <span class="tag">Hediye, KDV çıkması için ayarlardaki fatura bedeliyle (varsayılan 5 ₺) satılır; maliyeti düşülür</span></h2>
+  <h2>3 · Gider kalemleri <span class="tag">Net satış tutarı üzerinden hesaplanır</span></h2>
+  <div class="tw"><table class="gid">
+    <thead><tr><th class="l">Gider</th><th class="l">Ayar</th><th>Tutar</th></tr></thead>
+    <tbody>
+      <tr><td class="l"><b>Ürün başı primi</b><div class="mut">listeden satılan ürünlerde personele</div></td><td class="l" id="gUrunDetay"></td><td class="neg" id="gT1"></td></tr>
+      <tr><td class="l"><b>Personel satış primi</b></td><td class="l"><label>% <input type="number" id="satisPrimOran" value="1" step="0.25" style="width:80px"></label></td><td class="neg" id="gT2"></td></tr>
+      <tr><td class="l"><b>Banka komisyon gideri</b><div class="mut" id="posBilgi"></div></td><td class="l"><div class="row" style="gap:8px">
+        <select id="banka"><option value="">Havale / elle %</option></select>
+        <select id="taksit"><option value="1">Tek çekim</option><option value="2">2 taksit</option><option value="3">3 taksit</option><option value="4">4 taksit</option><option value="5">5 taksit</option><option value="6">6 taksit</option><option value="7">7 taksit</option><option value="8">8 taksit</option><option value="9">9 taksit</option></select>
+        <label>% <input type="number" id="posOran" value="0" step="0.01" style="width:80px"></label></div></td><td class="neg" id="gT3"></td></tr>
+      <tr><td class="l"><b>Diğer giderler</b><div class="mut">hesaplanamayan, elle</div></td><td class="l"><div class="row" style="gap:8px">
+        <input type="text" id="digerAciklama" placeholder="açıklama (nakliye, montaj, …)" style="width:260px">
+        <label>₺ <input type="number" id="digerGider" value="0" step="100" style="width:110px"></label></div></td><td class="neg" id="gT4"></td></tr>
+    </tbody>
+    <tfoot><tr><td class="l" colspan="2">Toplam gider</td><td class="neg" id="gTop"></td></tr></tfoot>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>4 · Hediye ürün <span class="tag">Hediye, KDV çıkması için ayarlardaki fatura bedeliyle (varsayılan 5 ₺) satılır; maliyeti düşülür</span></h2>
   <div class="row" style="margin-bottom:8px">
     <div class="search"><input type="text" id="qH" placeholder="Hediye ürünü ara… (örn. VSM120, kahve, mikrodalga)" autocomplete="off"><div class="dd hide" id="ddH"></div></div>
   </div>
@@ -145,13 +162,13 @@ body.kilit header,body.kilit main{display:none}
 
 
 <section class="card">
-  <h2>4 · Sonuç</h2>
+  <h2>5 · Sonuç</h2>
   <div class="res" id="res"></div>
-  <div class="note">Net kâr = Paket satış − indirimler − paket maliyeti − hediye maliyeti + girdiler (BİP, bundle hakedişi, satınalma primi = prim hariç olmayan ürünlerde FIFO maliyet × %) − giderler (ürün başı liste primi + personel satış primi = satış × %). Satır net kârına bundle hakedişi ve ek indirim dahil değildir; onlar sonuç kartında hesaplanır. Tüm tutarlar KDV dahil. FIFO'da stok yetmeyen birimler toptan fiyattan hesaplanır (⚠).</div>
+  <div class="note">Net kâr = Paket satış − indirimler − paket maliyeti − hediye maliyeti + girdiler (BİP, bundle hakedişi, satınalma primi = prim hariç olmayan ürünlerde FIFO maliyet × %) − giderler (ürün başı primi + personel satış primi + banka komisyonu + diğer giderler). Satır net kârına bundle hakedişi ve ek indirim dahil değildir; onlar sonuç kartında hesaplanır. Tüm tutarlar KDV dahil. FIFO'da stok yetmeyen birimler toptan fiyattan hesaplanır (⚠).</div>
 </section>
 
 <section class="card">
-  <h2>5 · Bu pakete hediye edilebilecek ürünler <span class="tag">Kalan bütçeye sığan stoklu ürünler, normal satış değerine göre sıralı</span></h2>
+  <h2>6 · Bu pakete hediye edilebilecek ürünler <span class="tag">Kalan bütçeye sığan stoklu ürünler, normal satış değerine göre sıralı</span></h2>
   <div class="row" style="margin-bottom:8px">
     <label class="f">Maliyet bazı<select id="sBaz"><option value="fifo">FIFO</option><option value="toptan">Toptan</option></select></label>
     <label class="f">Ürün grubu<select id="sGrup"><option value="">Tümü</option></select></label>
@@ -364,7 +381,7 @@ const PK = (() => {
     sonuc.forEach(r => {
       if (r.yok) return;
       r.satisPrimTL = r.satis * sp; r.posTL = r.satis * pos;
-      const ek = r.bipTL + r.poTL + r.satinalmaTL - r.hakTL - r.satisPrimTL - r.posTL;
+      const ek = r.bipTL + r.poTL + r.satinalmaTL; // satır kârı: sadece gelir kalemleri, giderler ayrı bölümde
       r.netFifo = r.satis - (r.fifoMal || 0) + ek; r.netTop = r.satis - (r.topMal || 0) + ek;
     });
     const bundleHak = sum(ayar.bundleSecim || [], b => b.hak ? b.hakedis : 0);
@@ -380,7 +397,8 @@ const PK = (() => {
     const listePrim = sum(sonuc, r => r.hakTL);
     const satisPrim = Math.max(0, gelir) * sp; // indirimler sonrası satış tutarı üzerinden
     const posKom = Math.max(0, gelir) * pos;   // POS / taksit komisyonu
-    const gider = listePrim + satisPrim + posKom;
+    const digerGider = +ayar.digerGider || 0;      // elle girilen, hesaplanamayan giderler
+    const gider = listePrim + satisPrim + posKom + digerGider;
     const hakedis = girdi - gider;
     const baz = key => {
       const pm = sum(P, r => r[key]), hm = sum(G, r => r[key]);
@@ -390,7 +408,7 @@ const PK = (() => {
       return { paketMal: pm, hediyeMal: hm, brut: gelir - pm, hediyesiz, hedef, butce: hediyesiz - hedef, net, marj: gelir ? net / gelir * 100 : 0,
         uygun: G.length ? net >= hedef : null };
     };
-    return { satirlar: sonuc, gelir, hediyeGelir, listeToplam, satirToplam, paketFiyat, ekInd, bundleHak, bundleInd, girdi, gider, hakedis, bipTop, poTop, satinalma, listePrim, satisPrim, posKom,
+    return { satirlar: sonuc, gelir, hediyeGelir, listeToplam, satirToplam, paketFiyat, ekInd, bundleHak, bundleInd, girdi, gider, hakedis, bipTop, poTop, satinalma, listePrim, satisPrim, posKom, digerGider,
       hediyeDeger: sum(G, r => r.normalDeger), fifo: baz('fifoMal'), toptan: baz('topMal') };
   }
 
@@ -532,7 +550,7 @@ function ekle(kod, adet, tip) {
 // ---------- render ----------
 function ayar() {
   const bs = [{ hakedis: +(ST.ayar?.bundleHak) || 0, indirim: 0, hak: true }];
-  return { fiyatTipi: $('fiyatTipi').value, stokBaz: $('stokBaz').value, hedefTL: +$('hedefTL').value || 0, hedefYuzde: +$('hedefYuzde').value || 0, ekIndirim: +$('ekIndirim').value || 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0,
+  return { fiyatTipi: $('fiyatTipi').value, stokBaz: $('stokBaz').value, hedefTL: +$('hedefTL').value || 0, hedefYuzde: +$('hedefYuzde').value || 0, ekIndirim: +$('ekIndirim').value || 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0, digerGider: +$('digerGider').value || 0,
     satinalmaOran: +$('satinalmaOran').value || 0, satisPrimOran: +$('satisPrimOran').value || 0 };
 }
 let SON = null;
@@ -546,6 +564,9 @@ function render() {
   tablo('tP', R.satirlar.filter(r => r.tip === 'paket'), 'paket', A);
   tablo('tH', R.satirlar.filter(r => r.tip === 'hediye'), 'hediye', A);
   sonuc(R, A);
+  const urunP = R.satirlar.filter(r => !r.yok && r.hakTL);
+  $('gUrunDetay').innerHTML = urunP.length ? urunP.map(r => `${esc(r.kod)} ${r.adet > 1 ? r.adet + '× ' : ''}${TL(r.hakTL)} ₺`).join(' · ') : '<span class="mut">prim tanımlı ürün yok</span>';
+  [['gT1', R.listePrim], ['gT2', R.satisPrim], ['gT3', R.posKom], ['gT4', R.digerGider], ['gTop', R.gider]].forEach(([id, v]) => $(id).textContent = v ? '−' + TL(v) + ' ₺' : '—');
   oneriler(A, R);
 }
 function lotHtml(r) {
@@ -560,7 +581,7 @@ function tablo(id, rows, tip, A) {
   const t = $(id);
   if (!rows.length && !ST.satirlar.some(s => s.tip === tip && !DB.urun(s.kod))) { t.innerHTML = `<tr><td class="empty">${tip === 'paket' ? 'Paket ürünü ekleyin.' : 'Hediye ürünü seçin (veya aşağıdaki öneri listesinden ekleyin).'}</td></tr>`; return; }
   const P = tip === 'paket';
-  let h = `<thead><tr><th></th><th class="l">Kod</th><th class="l">Açıklama</th><th>Adet</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th>${P ? `<th>Birim satış fiyatı<div class="mut" style="font-weight:400">elle değiştirilebilir</div></th><th>Satış${A.paketFiyat ? ' (paket payı)' : ''}</th>` : '<th>Normal değeri</th><th>Fatura bedeli</th>'}<th>FIFO maliyet</th><th>Toptan maliyet</th><th>BİP (+)</th><th>Satınalma primi (+)</th><th>Liste primi (−)</th>${P ? '<th>Satış primi (−)</th><th>Net kâr (FIFO)</th><th>Net kâr (Toptan)</th>' : ''}<th></th></tr></thead><tbody>`;
+  let h = `<thead><tr><th></th><th class="l">Kod</th><th class="l">Açıklama</th><th>Adet</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th>${P ? `<th>Birim satış fiyatı<div class="mut" style="font-weight:400">elle değiştirilebilir</div></th><th>Satış${A.paketFiyat ? ' (paket payı)' : ''}</th>` : '<th>Normal değeri</th><th>Fatura bedeli</th>'}<th>FIFO maliyet</th><th>Toptan maliyet</th><th>BİP (+)</th><th>Satınalma primi (+)</th>${P ? '<th>Kâr (FIFO)<div class="mut" style="font-weight:400">giderler hariç</div></th><th>Kâr (Toptan)<div class="mut" style="font-weight:400">giderler hariç</div></th>' : ''}<th></th></tr></thead><tbody>`;
   const ft = { s: 0, f: 0, t: 0, b: 0, k: 0, p: 0, d: 0, sa: 0, sp: 0, nf: 0, nt: 0 };
   rows.forEach(r => {
     const i = ST.satirlar.findIndex(s => s.kod === r.kod && s.tip === r.tip);
@@ -578,13 +599,13 @@ function tablo(id, rows, tip, A) {
       <td><b>${TL(P ? r.satis : r.normalDeger)}</b>${r.hediyeDusuldu ? `<div class="mut">hediye ${r.hediyeDusuldu.toLocaleString('tr-TR')} ₺ düşüldü</div>` : ''}</td>${P ? '' : `<td>${r.satis.toLocaleString('tr-TR')} ₺</td>`}
       <td>${TL(r.fifoMal)}${r.fifoEksik ? ` <span class="w" title="${r.fifoEksik} birim için FIFO katmanı yok, toptandan hesaplandı">⚠${r.fifoEksik}</span>` : ''}${r.adet > 1 && r.fifoMal ? `<div class="mut">birim ort. ${TL(r.fifoMal / r.adet)}</div>` : ''}</td>
       <td>${r.toptanYok ? `<span class="w" title="Toptan fiyat yok (${esc(u.toptanRaw)}), FIFO kullanıldı">⚠ ${TL(r.topMal)}</span>` : TL(r.topMal)}</td>
-      <td>${v(r.bipTL, 'pos')}</td><td>${r.primDahil ? v(r.satinalmaTL, 'pos') : '<span class="mut">prim hariç</span>'}</td><td>${v(-r.hakTL, 'neg')}</td>
-      ${P ? `<td>${v(-r.satisPrimTL, 'neg')}</td>${nk(r.netFifo)}${nk(r.netTop)}` : ''}
+      <td>${v(r.bipTL, 'pos')}</td><td>${r.primDahil ? v(r.satinalmaTL, 'pos') : '<span class="mut">prim hariç</span>'}</td>
+      ${P ? `${nk(r.netFifo)}${nk(r.netTop)}` : ''}
       <td><button class="x" data-del="${i}" title="Kaldır">✕</button></td></tr>`;
-    if (ac) h += `<tr class="det"><td></td><td colspan="${P ? 18 : 15}">${lotHtml(r)}</td></tr>`;
+    if (ac) h += `<tr class="det"><td></td><td colspan="${P ? 16 : 14}">${lotHtml(r)}</td></tr>`;
   });
   const hg = SON?.R?.hediyeGelir || 0;
-  h += `</tbody><tfoot><tr><td></td><td class="l" colspan="${P ? 7 : 7}">Toplam</td>${P ? `<td><label class="f" style="align-items:flex-end;color:var(--acc2)">Bundle hakedişi (₺, +)<input type="number" data-g="bundleHak" value="${ST.ayar?.bundleHak || 0}" step="500" style="width:100px;border-color:var(--acc)"></label></td>` : ''}<td>${TL(P ? ft.s + hg : ft.d)}${P && hg ? `<div class="mut" style="font-weight:400">hediye ${hg.toLocaleString('tr-TR')} ₺ dahil</div>` : ''}</td>${P ? '' : `<td>${TL(ft.s)}</td>`}<td>${TL(ft.f)}</td><td>${TL(ft.t)}</td><td>${TL(ft.b)}</td><td>${TL(ft.sa)}</td><td>${TL(-ft.k)}</td>${P ? `<td>${TL(-ft.sp)}</td><td class="${ft.nf < 0 ? 'neg' : 'pos'}">${TL(ft.nf)}</td><td class="${ft.nt < 0 ? 'neg' : 'pos'}">${TL(ft.nt)}</td>` : ''}<td></td></tr></tfoot>`;
+  h += `</tbody><tfoot><tr><td></td><td class="l" colspan="${P ? 7 : 7}">Toplam</td>${P ? `<td><label class="f" style="align-items:flex-end;color:var(--acc2)">Bundle hakedişi (₺, +)<input type="number" data-g="bundleHak" value="${ST.ayar?.bundleHak || 0}" step="500" style="width:100px;border-color:var(--acc)"></label></td>` : ''}<td>${TL(P ? ft.s + hg : ft.d)}${P && hg ? `<div class="mut" style="font-weight:400">hediye ${hg.toLocaleString('tr-TR')} ₺ dahil</div>` : ''}</td>${P ? '' : `<td>${TL(ft.s)}</td>`}<td>${TL(ft.f)}</td><td>${TL(ft.t)}</td><td>${TL(ft.b)}</td><td>${TL(ft.sa)}</td>${P ? `<td class="${ft.nf < 0 ? 'neg' : 'pos'}">${TL(ft.nf)}</td><td class="${ft.nt < 0 ? 'neg' : 'pos'}">${TL(ft.nt)}</td>` : ''}<td></td></tr></tfoot>`;
   t.innerHTML = h;
 }
 function kart(ad, b, R) {
@@ -600,8 +621,8 @@ function kart(ad, b, R) {
     <tr><td class="l">Net satış</td><td>${n(R.gelir)}</td></tr>
     <tr><td class="l">Paket maliyeti</td><td>${n(-b.paketMal)}</td></tr>
     <tr><td class="l">Brüt kâr</td><td>${n(b.brut)}</td></tr>
-    <tr><td class="l">Girdiler <span class="mut">(BİP ${TL(R.bipTop)} · bundle ${TL(R.bundleHak)} · satınalma primi ${TL(R.satinalma)})</span></td><td>${n(R.girdi)}</td></tr>
-    <tr><td class="l">Giderler <span class="mut">(liste primi ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)}${R.posKom ? ' · POS ' + TL(R.posKom) : ''})</span></td><td>${n(-R.gider)}</td></tr>
+    <tr><td class="l">Gelirler <span class="mut">(BİP ${TL(R.bipTop)} · bundle ${TL(R.bundleHak)} · satınalma primi ${TL(R.satinalma)})</span></td><td>${n(R.girdi)}</td></tr>
+    <tr><td class="l">Giderler <span class="mut">(ürün başı prim ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)} · banka ${TL(R.posKom)}${R.digerGider ? ' · diğer ' + TL(R.digerGider) : ''})</span></td><td>${n(-R.gider)}</td></tr>
     <tr><td class="l">Hediye maliyeti <span class="mut">(müşteriye değeri ${TL(R.hediyeDeger)} ₺)</span></td><td>${n(-b.hediyeMal)}</td></tr>
     <tr class="big"><td class="l">NET KÂR <span class="mut" style="font-weight:400;font-size:11px">(hediye düşülmüş)</span></td><td>${n(b.net)}</td></tr>
     ${b.hedef ? `<tr><td class="l">Hedef kâr</td><td>${TL(b.hedef)} ₺</td></tr>` : ''}
@@ -650,7 +671,7 @@ function ozet() {
 
 // ---------- olaylar ----------
 arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
-const AYAR_ID = ['fiyatTipi', 'stokBaz', 'hedefTL', 'hedefYuzde', 'ekIndirim', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit'];
+const AYAR_ID = ['fiyatTipi', 'stokBaz', 'hedefTL', 'hedefYuzde', 'ekIndirim', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
 [...AYAR_ID, 'sBaz', 'sGrup'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
