@@ -167,7 +167,8 @@ body.kilit header,body.kilit main{display:none}
 <section class="card">
   <h2>6 · Bu pakete hediye edilebilecek ürünler <span class="tag">Kalan bütçeye sığan stoklu ürünler, normal satış değerine göre sıralı</span></h2>
   <div class="row" style="margin-bottom:8px">
-    <label class="f">Maliyet bazı<select id="sBaz"><option value="fifo">FIFO</option><option value="toptan">Toptan</option></select></label>
+    <label class="f">Öneri şekli<select id="sMod"><option value="yerine">Mevcut hediyenin yerine</option><option value="ek">Ek (2.) hediye olarak</option></select></label>
+    <label class="f">Kâr şartı<select id="sBaz"><option value="fifo">FIFO kârı ≥ 0</option><option value="toptan">Toptan kârı ≥ 0</option></select></label>
     <label class="f">Ürün grubu<select id="sGrup"><option value="">Tümü</option></select></label>
     <label class="f">Filtre<input type="text" id="sQ" placeholder="kod / açıklama"></label>
     <span class="mut" id="sInfo"></span>
@@ -620,7 +621,7 @@ function kart(ad, b, R) {
     <tr><td class="l">Brüt kâr</td><td>${n(b.brut)}</td></tr>
     <tr><td class="l">Gelirler <span class="mut">(BİP ${TL(R.bipTop)} · bundle ${TL(R.bundleHak)} · satınalma primi ${TL(R.satinalma)})</span></td><td>${n(R.girdi)}</td></tr>
     <tr><td class="l">Giderler <span class="mut">(ürün başı prim ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)} · banka ${TL(R.posKom)}${R.digerGider ? ' · diğer ' + TL(R.digerGider) : ''})</span></td><td>${n(-R.gider)}</td></tr>
-    <tr><td class="l">Hediye maliyeti <span class="mut">(havaleyle satsaydık: ${TL(R.hediyeDeger)} ₺)</span></td><td>${n(-b.hediyeMal)}</td></tr>
+    <tr><td class="l">Hediye maliyeti</td><td>${n(-b.hediyeMal)}</td></tr>
     <tr class="big"><td class="l">NET KÂR <span class="mut" style="font-weight:400;font-size:11px">(hediye düşülmüş)</span></td><td>${n(b.net)}</td></tr>
     ${b.hedef ? `<tr><td class="l">Hedef kâr</td><td>${TL(b.hedef)} ₺</td></tr>` : ''}
   </table>${v}</div>`;
@@ -632,24 +633,26 @@ function sonuc(R, A) {
 function oneriler(A, R) {
   const t = $('tS');
   if (!R.satirlar.some(r => r.tip === 'paket' && !r.yok)) { t.innerHTML = '<tr><td class="empty">Önce paket ürünlerini ekleyin.</td></tr>'; $('sInfo').textContent = ''; return; }
-  const baz = $('sBaz').value, key = baz === 'fifo' ? 'fifoMal' : 'topMal';
-  const kalan = R[baz].hediyesiz - R[baz].hedef - R[baz].hediyeMal;
+  const baz = $('sBaz').value, yerine = $('sMod').value === 'yerine';
+  const temel = yerine ? ST.satirlar.filter(s => s.tip !== 'hediye') : ST.satirlar;
+  const R0 = PK.hesapla(DB, temel, A);
   const g = $('sGrup').value, q = trl($('sQ').value.trim());
   const out = [];
   for (const kod of DB.tum()) {
     const u = DB.urun(kod); if (!u || u.toplam <= 0 || !u.havale) continue;
     if (g && u.grup !== g) continue;
     if (q && !trl(u.kod + ' ' + u.acik).includes(q)) continue;
-    const RR = PK.hesapla(DB, [...ST.satirlar, { kod, adet: 1, tip: 'hediye' }], A), r = RR.satirlar.at(-1);
-    if (r[key] == null || r.fifoEksik) continue;
-    const kal = RR[baz].net - RR[baz].hedef;
-    if (kal >= 0) out.push({ u, kal, f: r.fifoMal, t: r.topMal, S: r.S });
+    const RR = PK.hesapla(DB, [...temel, { kod, adet: 1, tip: 'hediye' }], A), r = RR.satirlar.at(-1);
+    if (r.fifoMal == null || r.fifoEksik) continue;
+    if (RR[baz].net >= 0) out.push({ u, f: r.fifoMal, t: r.topMal, S: r.S, nf: RR.fifo.net, mf: RR.fifo.marj, nt: RR.toptan.net, mt: RR.toptan.marj });
   }
   out.sort((a, b) => b.u.havale - a.u.havale);
-  $('sInfo').innerHTML = `Şu anki net kâr (${baz.toUpperCase()}): <b class="${kalan < 0 ? 'neg' : 'pos'}">${TL(kalan)} ₺</b> · ${out.length} ürün sığıyor`;
-  t.innerHTML = out.length ? `<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th class="l">Grup</th><th>Stok</th><th>Havaleyle satsaydık</th><th>FIFO maliyet</th><th>Toptan maliyet</th><th>Hediye sonrası kalan kâr</th><th></th></tr></thead><tbody>` +
-    out.slice(0, 150).map(x => `<tr><td class="l"><b>${esc(x.u.kod)}</b></td><td class="desc">${esc(x.u.acik)}</td><td class="l mut">${esc(x.u.grup)}</td><td>${x.S}</td><td><b>${TL(x.u.havale)}</b></td><td>${TL(x.f)}</td><td>${TL(x.t)}</td><td class="pos">${TL(x.kal)}</td><td><button class="ghost" data-hed="${esc(x.u.kod)}">+ Hediye</button></td></tr>`).join('') + '</tbody>'
-    : `<tr><td class="empty">${kalan <= 0 ? 'Bu pakette hediye için bütçe yok. Bundle hakedişi, paket fiyatı veya FIFO bazını kontrol edin.' : 'Bütçeye sığan stoklu ürün bulunamadı.'}</td></tr>`;
+  const k0 = R0[baz].net;
+  $('sInfo').innerHTML = (yerine ? 'Hediyesiz' : 'Mevcut hediyelerle') + ` net kâr (${baz.toUpperCase()}): <b class="${k0 < 0 ? 'neg' : 'pos'}">${TL(k0)} ₺</b> · ${out.length} ürün uygun`;
+  const p = (n, m) => `<td class="${n < 0 ? 'neg' : 'pos'}">${TL(n)}</td><td class="${m < 0 ? 'neg' : 'pos'}">%${m.toFixed(1)}</td>`;
+  t.innerHTML = out.length ? `<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th>Stok</th><th>Havale fiyatı</th><th>FIFO maliyet</th><th>Toptan maliyet</th><th>Hediye sonrası<br>FIFO kâr</th><th>FIFO<br>kâr %</th><th>Hediye sonrası<br>toptan kâr</th><th>Toptan<br>kâr %</th><th></th></tr></thead><tbody>` +
+    out.slice(0, 150).map(x => `<tr><td class="l"><b>${esc(x.u.kod)}</b></td><td class="desc" style="min-width:180px;max-width:300px">${esc(x.u.acik)}<div class="mut">${esc(x.u.grup)}</div></td><td>${x.S}</td><td><b>${TL(x.u.havale)}</b></td><td>${TL(x.f)}</td><td>${TL(x.t)}</td>${p(x.nf, x.mf)}${p(x.nt, x.mt)}<td><button class="ghost" data-hed="${esc(x.u.kod)}">${yerine ? 'Hediye yap' : '+ Ekle'}</button></td></tr>`).join('') + '</tbody>'
+    : `<tr><td class="empty">${k0 <= 0 ? 'Bu pakette hediye için kâr payı yok. Bundle hakedişi, paket fiyatı veya kâr şartını kontrol edin.' : 'Şarta uyan stoklu ürün bulunamadı.'}</td></tr>`;
 }
 
 // ---------- özet ----------
@@ -659,7 +662,7 @@ function ozet() {
   L.push('PAKET (' + TIP_AD[A.fiyatTipi] + ')');
   R.satirlar.filter(r => r.tip === 'paket' && !r.yok).forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik} — ${TL(r.satis)} ₺`));
   const G = R.satirlar.filter(r => r.tip === 'hediye' && !r.yok);
-  if (G.length) { L.push('HEDİYE'); G.forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik} (havaleyle satsaydık ${TL(r.normalDeger)} ₺)`)); }
+  if (G.length) { L.push('HEDİYE'); G.forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik}`)); }
   L.push(`Liste toplamı: ${TL(R.listeToplam)} ₺ · Paket fiyatı: ${TL(R.gelir)} ₺`);
   for (const [ad, b] of [['FIFO', R.fifo], ['Toptan', R.toptan]]) L.push(`${ad}: net kâr ${TL(b.net)} ₺ (%${b.marj.toFixed(1)})${b.uygun === null ? '' : b.uygun ? ' ✅ uygun' : ' ❌ uygun değil'}`);
   L.push(`Girdiler: ${TL(R.girdi)} ₺ · Giderler: ${TL(R.gider)} ₺`);
@@ -669,7 +672,7 @@ function ozet() {
 // ---------- olaylar ----------
 arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
 const AYAR_ID = ['fiyatTipi', 'stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
-[...AYAR_ID, 'sBaz', 'sGrup'].forEach(id => $(id).addEventListener('change', () => {
+[...AYAR_ID, 'sBaz', 'sGrup', 'sMod'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
 if (ST.ayar) Object.entries(ST.ayar).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
@@ -682,7 +685,7 @@ document.addEventListener('click', e => {
   const el = e.target;
   if (el.dataset.del !== undefined) { ST.satirlar.splice(+el.dataset.del, 1); kaydet(); render(); }
   if (el.dataset.ac) { ST.acik[el.dataset.ac] = !ST.acik[el.dataset.ac]; kaydet(); render(); }
-  if (el.dataset.hed) ekle(el.dataset.hed, 1, 'hediye');
+  if (el.dataset.hed) { if ($('sMod').value === 'yerine') ST.satirlar = ST.satirlar.filter(s => s.tip !== 'hediye'); ekle(el.dataset.hed, 1, 'hediye'); }
 });
 $('topluBtn').onclick = () => $('toplu').classList.toggle('hide');
 $('topluEkle').onclick = () => {
