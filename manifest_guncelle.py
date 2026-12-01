@@ -1,4 +1,5 @@
 # Repodaki Excel dosyalarını adına göre sınıflandırır, her türün en son commitlenen dosyasını manifest.json'a yazar.
+#   komisyon: adında KOMİSYON geçen (banka komisyon oranları)
 #   maliyet : adında MALİYET / MALIYET geçen
 #   toptan  : adında TOPTAN geçen
 #   stok    : adında STOK geçen (Horoz_Stok_...)
@@ -7,6 +8,7 @@ import json, os, subprocess, datetime
 
 def tur(ad):
     u = ad.upper().replace('İ', 'I')
+    if 'KOMISYON' in u: return 'komisyon'
     if 'MALIYET' in u: return 'maliyet'
     if 'TOPTAN' in u: return 'toptan'
     if 'STOK' in u: return 'stok'
