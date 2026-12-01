@@ -615,12 +615,12 @@ function kart(ad, b, R) {
       : R.satirToplam !== R.listeToplam ? `<tr><td class="l">Elle girilen fiyatlarla satış</td><td>${n(R.satirToplam)}</td></tr>` : ''}
     ${R.bundleInd || R.ekInd ? `<tr><td class="l">Müşteri indirimleri</td><td>${n(-(R.bundleInd + R.ekInd))}</td></tr>` : ''}
     ${R.hediyeGelir ? `<tr><td class="l">Hediye fatura bedeli <span class="mut">${R.paketFiyat ? '(paket fiyatının içinden)' : ''}</span></td><td>${R.hediyeGelir.toLocaleString('tr-TR')} ₺</td></tr>` : ''}
-    <tr><td class="l">Net satış</td><td>${n(R.gelir)}</td></tr>
-    <tr><td class="l">Paket maliyeti</td><td>${n(-b.paketMal)}</td></tr>
-    <tr><td class="l">Brüt kâr</td><td>${n(b.brut)}</td></tr>
+    <tr><td class="l">Net Satış</td><td>${n(R.gelir)}</td></tr>
+    <tr><td class="l">Paket Maliyeti</td><td>${n(-b.paketMal)}</td></tr>
+    <tr><td class="l">Brüt Kâr</td><td>${n(b.brut)}</td></tr>
     <tr><td class="l">Gelirler <span class="mut">(BİP ${TL(R.bipTop)} · bundle ${TL(R.bundleHak)} · satınalma primi ${TL(R.satinalma)})</span></td><td>${n(R.girdi)}</td></tr>
     <tr><td class="l">Giderler <span class="mut">(ürün başı prim ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)} · banka ${TL(R.posKom)}${R.digerGider ? ' · diğer ' + TL(R.digerGider) : ''})</span></td><td>${n(-R.gider)}</td></tr>
-    <tr><td class="l">Hediye maliyeti <span class="mut">(müşteriye değeri ${TL(R.hediyeDeger)} ₺)</span></td><td>${n(-b.hediyeMal)}</td></tr>
+    <tr><td class="l">Hediye Maliyeti <span class="mut">
     <tr class="big"><td class="l">NET KÂR <span class="mut" style="font-weight:400;font-size:11px">(hediye düşülmüş)</span></td><td>${n(b.net)}</td></tr>
     ${b.hedef ? `<tr><td class="l">Hedef kâr</td><td>${TL(b.hedef)} ₺</td></tr>` : ''}
   </table>${v}</div>`;
