@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paket Oluşturucu – Gökmen Siemens</title>
+<title>Paket Oluşturucu – Gökmen Teknoloji</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--mut:#6b7785;--line:#e2e7ec;--acc:#009999;--acc2:#007a7a;--ok:#1a8f4c;--okbg:#e6f6ec;--no:#c0392b;--nobg:#fdeceb;--warn:#b7791f;--warnbg:#fff6e0}
@@ -578,7 +578,7 @@ function tablo(id, rows, tip, A) {
   const t = $(id);
   if (!rows.length && !ST.satirlar.some(s => s.tip === tip && !DB.urun(s.kod))) { t.innerHTML = `<tr><td class="empty">${tip === 'paket' ? 'Paket ürünü ekleyin.' : 'Hediye ürünü seçin (veya aşağıdaki öneri listesinden ekleyin).'}</td></tr>`; return; }
   const P = tip === 'paket';
-  let h = `<thead><tr><th></th><th class="l">Kod</th><th class="l">Açıklama</th><th>Adet</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th>${P ? `<th>Birim satış fiyatı<div class="mut" style="font-weight:400">elle değiştirilebilir</div></th><th>Satış${A.paketFiyat ? ' (paket payı)' : ''}</th>` : '<th>Normal değeri</th><th>Fatura bedeli</th>'}<th>FIFO maliyet</th><th>Toptan maliyet</th><th>BİP (+)</th><th>Satınalma primi (+)</th>${P ? '<th>Kâr (FIFO)<div class="mut" style="font-weight:400">giderler hariç</div></th><th>Kâr (Toptan)<div class="mut" style="font-weight:400">giderler hariç</div></th>' : ''}<th></th></tr></thead><tbody>`;
+  let h = `<thead><tr><th></th><th class="l">Kod</th><th class="l">Açıklama</th><th>Adet</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th>${P ? `<th>Birim satış fiyatı<div class="mut" style="font-weight:400">elle değiştirilebilir</div></th><th>Satış${A.paketFiyat ? ' (paket payı)' : ''}</th>` : '<th>Havaleyle satsaydık</th><th>Fatura bedeli</th>'}<th>FIFO maliyet</th><th>Toptan maliyet</th><th>BİP (+)</th><th>Satınalma primi (+)</th>${P ? '<th>Kâr (FIFO)<div class="mut" style="font-weight:400">giderler hariç</div></th><th>Kâr (Toptan)<div class="mut" style="font-weight:400">giderler hariç</div></th>' : ''}<th></th></tr></thead><tbody>`;
   const ft = { s: 0, f: 0, t: 0, b: 0, k: 0, p: 0, d: 0, sa: 0, sp: 0, nf: 0, nt: 0 };
   rows.forEach(r => {
     const i = ST.satirlar.findIndex(s => s.kod === r.kod && s.tip === r.tip);
@@ -615,12 +615,12 @@ function kart(ad, b, R) {
       : R.satirToplam !== R.listeToplam ? `<tr><td class="l">Elle girilen fiyatlarla satış</td><td>${n(R.satirToplam)}</td></tr>` : ''}
     ${R.bundleInd || R.ekInd ? `<tr><td class="l">Müşteri indirimleri</td><td>${n(-(R.bundleInd + R.ekInd))}</td></tr>` : ''}
     ${R.hediyeGelir ? `<tr><td class="l">Hediye fatura bedeli <span class="mut">${R.paketFiyat ? '(paket fiyatının içinden)' : ''}</span></td><td>${R.hediyeGelir.toLocaleString('tr-TR')} ₺</td></tr>` : ''}
-    <tr><td class="l">Net Satış</td><td>${n(R.gelir)}</td></tr>
-    <tr><td class="l">Paket Maliyeti</td><td>${n(-b.paketMal)}</td></tr>
-    <tr><td class="l">Brüt Kâr</td><td>${n(b.brut)}</td></tr>
+    <tr><td class="l">Net satış</td><td>${n(R.gelir)}</td></tr>
+    <tr><td class="l">Paket maliyeti</td><td>${n(-b.paketMal)}</td></tr>
+    <tr><td class="l">Brüt kâr</td><td>${n(b.brut)}</td></tr>
     <tr><td class="l">Gelirler <span class="mut">(BİP ${TL(R.bipTop)} · bundle ${TL(R.bundleHak)} · satınalma primi ${TL(R.satinalma)})</span></td><td>${n(R.girdi)}</td></tr>
     <tr><td class="l">Giderler <span class="mut">(ürün başı prim ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)} · banka ${TL(R.posKom)}${R.digerGider ? ' · diğer ' + TL(R.digerGider) : ''})</span></td><td>${n(-R.gider)}</td></tr>
-    <tr><td class="l">Hediye Maliyeti <span class="mut">
+    <tr><td class="l">Hediye maliyeti <span class="mut">(havaleyle satsaydık: ${TL(R.hediyeDeger)} ₺)</span></td><td>${n(-b.hediyeMal)}</td></tr>
     <tr class="big"><td class="l">NET KÂR <span class="mut" style="font-weight:400;font-size:11px">(hediye düşülmüş)</span></td><td>${n(b.net)}</td></tr>
     ${b.hedef ? `<tr><td class="l">Hedef kâr</td><td>${TL(b.hedef)} ₺</td></tr>` : ''}
   </table>${v}</div>`;
@@ -647,7 +647,7 @@ function oneriler(A, R) {
   }
   out.sort((a, b) => b.u.havale - a.u.havale);
   $('sInfo').innerHTML = `Şu anki net kâr (${baz.toUpperCase()}): <b class="${kalan < 0 ? 'neg' : 'pos'}">${TL(kalan)} ₺</b> · ${out.length} ürün sığıyor`;
-  t.innerHTML = out.length ? `<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th class="l">Grup</th><th>Stok</th><th>Normal değeri (HAVALE)</th><th>FIFO maliyet</th><th>Toptan maliyet</th><th>Hediye sonrası kalan kâr</th><th></th></tr></thead><tbody>` +
+  t.innerHTML = out.length ? `<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th class="l">Grup</th><th>Stok</th><th>Havaleyle satsaydık</th><th>FIFO maliyet</th><th>Toptan maliyet</th><th>Hediye sonrası kalan kâr</th><th></th></tr></thead><tbody>` +
     out.slice(0, 150).map(x => `<tr><td class="l"><b>${esc(x.u.kod)}</b></td><td class="desc">${esc(x.u.acik)}</td><td class="l mut">${esc(x.u.grup)}</td><td>${x.S}</td><td><b>${TL(x.u.havale)}</b></td><td>${TL(x.f)}</td><td>${TL(x.t)}</td><td class="pos">${TL(x.kal)}</td><td><button class="ghost" data-hed="${esc(x.u.kod)}">+ Hediye</button></td></tr>`).join('') + '</tbody>'
     : `<tr><td class="empty">${kalan <= 0 ? 'Bu pakette hediye için bütçe yok. Bundle hakedişi, paket fiyatı veya FIFO bazını kontrol edin.' : 'Bütçeye sığan stoklu ürün bulunamadı.'}</td></tr>`;
 }
@@ -659,7 +659,7 @@ function ozet() {
   L.push('PAKET (' + TIP_AD[A.fiyatTipi] + ')');
   R.satirlar.filter(r => r.tip === 'paket' && !r.yok).forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik} — ${TL(r.satis)} ₺`));
   const G = R.satirlar.filter(r => r.tip === 'hediye' && !r.yok);
-  if (G.length) { L.push('HEDİYE'); G.forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik} (değeri ${TL(r.normalDeger)} ₺)`)); }
+  if (G.length) { L.push('HEDİYE'); G.forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik} (havaleyle satsaydık ${TL(r.normalDeger)} ₺)`)); }
   L.push(`Liste toplamı: ${TL(R.listeToplam)} ₺ · Paket fiyatı: ${TL(R.gelir)} ₺`);
   for (const [ad, b] of [['FIFO', R.fifo], ['Toptan', R.toptan]]) L.push(`${ad}: net kâr ${TL(b.net)} ₺ (%${b.marj.toFixed(1)})${b.uygun === null ? '' : b.uygun ? ' ✅ uygun' : ' ❌ uygun değil'}`);
   L.push(`Girdiler: ${TL(R.girdi)} ₺ · Giderler: ${TL(R.gider)} ₺`);
