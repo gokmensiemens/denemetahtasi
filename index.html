@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paket Oluşturucu – Gökmen Teknoloji</title>
+<title>Paket Oluşturucu – Gökmen Siemens</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--mut:#6b7785;--line:#e2e7ec;--acc:#009999;--acc2:#007a7a;--ok:#1a8f4c;--okbg:#e6f6ec;--no:#c0392b;--nobg:#fdeceb;--warn:#b7791f;--warnbg:#fff6e0}
@@ -108,9 +108,6 @@ body.kilit header,body.kilit main{display:none}
       <select id="fiyatTipi"><option value="havale">HAVALE</option><option value="tek">TEK ÇEKİM</option><option value="taksit">TAKSİT 3/6</option></select></label>
     <label class="f">FIFO stok bazı
       <select id="stokBaz"><option value="toplam">Toplam stok (tüm depo + mağaza)</option><option value="horoz">Sadece Horoz</option></select></label>
-    <label class="f">Hedef min. net kâr (₺)<input type="number" id="hedefTL" value="0" step="500"></label>
-    <label class="f">veya min. marj (%)<input type="number" id="hedefYuzde" value="0" step="0.5"></label>
-    <label class="f">Ek müşteri indirimi (₺)<input type="number" id="ekIndirim" value="0" step="500"></label>
     <label class="f"><b style="color:var(--acc2)">Paket toplam satış fiyatı (₺)</b><input type="number" id="paketFiyat" placeholder="boş = ürün fiyatları" step="1000" style="width:150px;border-color:var(--acc)"></label>
     <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
     <label class="f">Satınalma primi % (gelir +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
@@ -550,7 +547,7 @@ function ekle(kod, adet, tip) {
 // ---------- render ----------
 function ayar() {
   const bs = [{ hakedis: +(ST.ayar?.bundleHak) || 0, indirim: 0, hak: true }];
-  return { fiyatTipi: $('fiyatTipi').value, stokBaz: $('stokBaz').value, hedefTL: +$('hedefTL').value || 0, hedefYuzde: +$('hedefYuzde').value || 0, ekIndirim: +$('ekIndirim').value || 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0, digerGider: +$('digerGider').value || 0,
+  return { fiyatTipi: $('fiyatTipi').value, stokBaz: $('stokBaz').value, hedefTL: 0, hedefYuzde: 0, ekIndirim: 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0, digerGider: +$('digerGider').value || 0,
     satinalmaOran: +$('satinalmaOran').value || 0, satisPrimOran: +$('satisPrimOran').value || 0 };
 }
 let SON = null;
@@ -671,7 +668,7 @@ function ozet() {
 
 // ---------- olaylar ----------
 arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
-const AYAR_ID = ['fiyatTipi', 'stokBaz', 'hedefTL', 'hedefYuzde', 'ekIndirim', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
+const AYAR_ID = ['fiyatTipi', 'stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
 [...AYAR_ID, 'sBaz', 'sGrup'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
