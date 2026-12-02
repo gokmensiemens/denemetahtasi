@@ -165,7 +165,13 @@ body.kilit header,body.kilit main{display:none}
 </section>
 
 <section class="card">
-  <h2>6 · Bu pakete hediye edilebilecek ürünler <span class="tag">Kalan bütçeye sığan stoklu ürünler, normal satış değerine göre sıralı</span></h2>
+  <h2>6 · Paket projeksiyonu <span class="tag">Aynı paket art arda satılırsa: her paket bir öncekinin bıraktığı FIFO katmanlarından maliyetlenir; stok biten ürün toptandan hesaplanır</span></h2>
+  <div class="row" style="margin-bottom:8px"><label class="f">Paket sayısı<input type="number" id="pSay" value="10" min="1" max="100"></label><span class="mut" id="pInfo"></span></div>
+  <div class="tw"><table id="tPr"></table></div>
+</section>
+
+<section class="card">
+  <h2>7 · Bu pakete hediye edilebilecek ürünler <span class="tag">Kalan bütçeye sığan stoklu ürünler, normal satış değerine göre sıralı</span></h2>
   <div class="row" style="margin-bottom:8px">
     <label class="f">Öneri şekli<select id="sMod"><option value="yerine">Mevcut hediyenin yerine</option><option value="ek">Ek (2.) hediye olarak</option></select></label>
     <label class="f">Kâr şartı<select id="sBaz"><option value="fifo">FIFO kârı ≥ 0</option><option value="toptan">Toptan kârı ≥ 0</option></select></label>
@@ -335,7 +341,9 @@ const PK = (() => {
       const u = db.urun(s.kod); if (!u) { sonuc.push({ ...s, yok: true }); return; }
       const S = ayar.stokBaz === 'horoz' ? u.horoz : u.toplam;
       const lots = db.lots(s.kod) || [];
-      const bas = kullanilan[s.kod] || 0; kullanilan[s.kod] = bas + s.adet;
+      // ayar.oncekiTuketim: önceki paketlerin bu koddan tükettiği adet (projeksiyon için)
+      const yerel = kullanilan[s.kod] || 0; kullanilan[s.kod] = yerel + s.adet;
+      const bas = yerel + ((ayar.oncekiTuketim || {})[s.kod] || 0);
       const birimler = []; let fifoTop = 0, fifoEksik = 0;
       for (let i = 0; i < s.adet; i++) {
         const p = S - bas - i; const l = p > 0 ? lotAt(lots, p) : null;
@@ -588,7 +596,32 @@ function render() {
   const urunP = R.satirlar.filter(r => !r.yok && r.hakTL);
   $('gUrunDetay').innerHTML = urunP.length ? urunP.map(r => `${esc(r.kod)} ${r.adet > 1 ? r.adet + '× ' : ''}${TL(r.hakTL)} ₺`).join(' · ') : '<span class="mut">prim tanımlı ürün yok</span>';
   [['gT1', R.listePrim], ['gT2', R.satisPrim], ['gT3', R.posKom], ['gT4', R.digerGider], ['gTop', R.gider]].forEach(([id, v]) => $(id).textContent = v ? '−' + TL(v) + ' ₺' : '—');
+  projeksiyon(A);
   oneriler(A, R);
+}
+function projeksiyon(A) {
+  const t = $('tPr');
+  const sat = ST.satirlar.filter(s => DB.urun(s.kod));
+  if (!sat.some(s => s.tip === 'paket')) { t.innerHTML = '<tr><td class="empty">Önce paket ürünlerini ekleyin.</td></tr>'; $('pInfo').textContent = ''; return; }
+  const n = Math.min(100, Math.max(1, +$('pSay').value || 10));
+  const paketBasi = {}; sat.forEach(s => paketBasi[s.kod] = (paketBasi[s.kod] || 0) + s.adet);
+  let kum = 0, ilkZarar = null; const rows = [];
+  for (let k = 1; k <= n; k++) {
+    const once = Object.fromEntries(Object.entries(paketBasi).map(([kod, a]) => [kod, a * (k - 1)]));
+    const R = PK.hesapla(DB, sat, { ...A, oncekiTuketim: once });
+    const bitti = R.satirlar.filter(r => !r.yok && r.fifoEksik).map(r => r.kod);
+    const mal = R.satirlar.reduce((x, r) => x + (r.yok ? 0 : r.fifoMal || 0), 0);
+    kum += R.fifo.net; if (R.fifo.net < 0 && ilkZarar === null) ilkZarar = k;
+    rows.push({ k, mal, net: R.fifo.net, marj: R.fifo.marj, kum, tnet: R.toptan.net, bitti });
+  }
+  const c = x => x < 0 ? 'neg' : 'pos';
+  $('pInfo').innerHTML = `${n} paket toplam FIFO kârı: <b class="${c(kum)}">${TL(kum)} ₺</b>` + (ilkZarar ? ` · <b class="neg">${ilkZarar}. paketten itibaren zarar</b>` : ' · hiçbir pakette zarar yok');
+  const maxM = Math.max(...rows.map(r => Math.abs(r.marj)), 1);
+  t.innerHTML = `<thead><tr><th>Paket</th><th>FIFO maliyet<br><span class="mut" style="font-weight:400">ürünler + hediye</span></th><th>FIFO net kâr</th><th>FIFO kâr %</th><th class="l" style="width:180px"></th><th>Kümülatif FIFO kâr</th><th>Toptan net kâr</th><th class="l">Stok durumu</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td><b>${r.k}.</b></td><td>${TL(r.mal)}</td><td class="${c(r.net)}"><b>${TL(r.net)}</b></td><td class="${c(r.marj)}">%${r.marj.toFixed(1)}</td>
+      <td class="l"><div style="height:10px;border-radius:3px;width:${Math.abs(r.marj) / maxM * 170}px;background:${r.marj < 0 ? 'var(--no)' : 'var(--ok)'}"></div></td>
+      <td class="${c(r.kum)}">${TL(r.kum)}</td><td class="${c(r.tnet)}">${TL(r.tnet)}</td>
+      <td class="l">${r.bitti.length ? `<span class="w">⚠ FIFO stok bitti → toptan: ${r.bitti.map(esc).join(', ')}</span>` : '<span class="mut">stoktan</span>'}</td></tr>`).join('') + '</tbody>';
 }
 function lotHtml(r) {
   if (!D.maliyet) return '<span class="w">Maliyet dosyası yüklenmedi.</span>';
@@ -695,7 +728,7 @@ function ozet() {
 // ---------- olaylar ----------
 arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
 const AYAR_ID = ['fiyatTipi', 'stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
-[...AYAR_ID, 'sBaz', 'sGrup', 'sMod'].forEach(id => $(id).addEventListener('change', () => {
+[...AYAR_ID, 'sBaz', 'sGrup', 'sMod', 'pSay'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
 if (ST.ayar) Object.entries(ST.ayar).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
