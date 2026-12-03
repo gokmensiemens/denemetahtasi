@@ -322,6 +322,15 @@ const PK = (() => {
         R[r].forEach((h, c) => { const b = String(h).trim(); const v = num(R[rr][c]); if (c > 0 && b && v !== null) oranlar[b][n] = v; });
       }
     }
+    // "GARANTİ BSH 5 TAKSİT | %5" gibi satır içi etiketler (KK ile başlamayan): banka adı etiketin başı
+    wb.SheetNames.forEach(n => rows(XLSX, wb.Sheets[n]).forEach(row => row.forEach((v, c) => {
+      const t = up(v).replace(/\s+/g, ' ').trim(); if (/^KK\b/.test(t)) return;
+      const m = t.match(/^(.+?)\s+(?:(\d+)\s*TAKSİT|TEK ÇEKİM)$/); if (!m) return;
+      const o = num(row[c + 1]); if (o === null) return;
+      const b = String(v).replace(/\s+/g, ' ').trim().slice(0, m[1].length);
+      if (!oranlar[b]) { oranlar[b] = {}; bankalar.push(b); }
+      oranlar[b][m[2] ? +m[2] : 1] = o;
+    })));
     wb.SheetNames.forEach(n => {
       const Q = rows(XLSX, wb.Sheets[n]);
       Q.forEach((row, r) => row.forEach((v, c) => {
@@ -508,9 +517,10 @@ const EN_IYI = '__eniyi__';
 function bankaListesi() {
   const K = D.komisyon, sel = $('banka'), cur = ST.ayar?.banka || sel.value;
   if (!K) return;
-  const sie = K.bankalar.filter(b => /SİEMENS/i.test(b)), sam = K.bankalar.filter(b => !/SİEMENS/i.test(b));
+  const sie = K.bankalar.filter(b => /SİEMENS/i.test(b)), bsh = K.bankalar.filter(b => /BSH/i.test(b)), sam = K.bankalar.filter(b => !/SİEMENS|BSH/i.test(b));
   sel.innerHTML = '<option value="">Havale / elle %</option><option value="' + EN_IYI + '">⭐ En avantajlı Siemens bankası</option>'
     + (sie.length ? '<optgroup label="Siemens">' + sie.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
+    + (bsh.length ? '<optgroup label="BSH">' + bsh.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
     + (sam.length ? '<optgroup label="Samsung">' + sam.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
     + (K.ekstra.length ? '<optgroup label="Kredi">' + K.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
   sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
