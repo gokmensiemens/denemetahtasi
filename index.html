@@ -722,16 +722,42 @@ function oneriler(A, R) {
 }
 
 // ---------- özet ----------
+// Excel'e yapıştırınca sütunlara dağılsın diye sekmeyle ayrılmış (TSV) çıktı; tutarlar sayı olarak (binlik ayraçsız)
 function ozet() {
   if (!SON) return '';
-  const { R, A } = SON; const L = [];
-  L.push('PAKET (' + TIP_AD[A.fiyatTipi] + ')');
-  R.satirlar.filter(r => r.tip === 'paket' && !r.yok).forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik} — ${TL(r.satis)} ₺`));
-  const G = R.satirlar.filter(r => r.tip === 'hediye' && !r.yok);
-  if (G.length) { L.push('HEDİYE'); G.forEach(r => L.push(`• ${r.adet}x ${r.kod} ${r.u.acik}`)); }
-  L.push(`Liste toplamı: ${TL(R.listeToplam)} ₺ · Paket fiyatı: ${TL(R.gelir)} ₺`);
-  for (const [ad, b] of [['FIFO', R.fifo], ['Toptan', R.toptan]]) L.push(`${ad}: net kâr ${TL(b.net)} ₺ (%${b.marj.toFixed(1)})${b.uygun === null ? '' : b.uygun ? ' ✅ uygun' : ' ❌ uygun değil'}`);
-  L.push(`Girdiler: ${TL(R.girdi)} ₺ · Giderler: ${TL(R.gider)} ₺`);
+  const { R } = SON; const L = [];
+  const N = x => String(Math.round(x || 0));
+  const Y = x => (x < 0 ? '-%' : '%') + Math.abs(x).toFixed(1).replace('.', ',');
+  const satir = (...h) => L.push(h.join('\t'));
+  const P = R.satirlar.filter(r => r.tip === 'paket' && !r.yok), G = R.satirlar.filter(r => r.tip === 'hediye' && !r.yok);
+  satir('PAKET', '', '', '');
+  satir('Kod', 'Açıklama', 'Adet', 'Fiyat');
+  P.forEach(r => satir(r.kod, r.u.acik, r.adet, N(r.satis)));
+  if (G.length) {
+    satir('HEDİYE', '', '', '');
+    G.forEach(r => satir(r.kod, r.u.acik, r.adet, N(r.satis)));
+  }
+  satir('Satış fiyatı', '', '', N(R.gelir));
+  satir('');
+  satir('', 'FIFO', 'Toptan');
+  if (G.length) satir('Hediye maliyeti', N(R.fifo.hediyeMal), N(R.toptan.hediyeMal));
+  satir('Net kâr', N(R.fifo.net), N(R.toptan.net));
+  satir('Kâr %', Y(R.fifo.marj), Y(R.toptan.marj));
+  const u = b => b.uygun === null ? '' : b.uygun ? '✅ uygun' : '❌ uygun değil';
+  if (G.length) satir('Hediye', u(R.fifo), u(R.toptan));
+  satir('');
+  satir('GELİRLER', 'Tutar');
+  satir('BİP', N(R.bipTop));
+  satir('Bundle hakedişi', N(R.bundleHak));
+  satir('Satınalma primi', N(R.satinalma));
+  satir('Toplam gelir', N(R.girdi));
+  satir('');
+  satir('GİDERLER', 'Tutar');
+  satir('Ürün başı primi', N(R.listePrim));
+  satir('Personel satış primi', N(R.satisPrim));
+  satir('Banka komisyonu' + ($('posBilgi').textContent ? ' (' + $('posBilgi').textContent + ')' : ''), N(R.posKom));
+  satir('Diğer giderler' + ($('digerAciklama').value.trim() ? ' (' + $('digerAciklama').value.trim() + ')' : ''), N(R.digerGider));
+  satir('Toplam gider', N(R.gider));
   return L.join('\n');
 }
 
