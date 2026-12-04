@@ -739,8 +739,7 @@ function ozet() {
   }
   satir('Satış fiyatı', '', '', N(R.gelir));
   satir('');
-  // alt tablolar: etiket A sütununda (boş B/C'ye taşar), tutarlar dar D/E sütunlarında → açıklama sütunu genişliği sorun olmaz
-  const d = (et, ...v) => satir(et, '', '', ...v);
+  const d = (et, ...v) => satir('', et, '', ...v); // etiket B (geniş açıklama) sütununda, tutarlar D/E'de
   d('', 'FIFO', 'Toptan');
   if (G.length) d('Hediye maliyeti', N(R.fifo.hediyeMal), N(R.toptan.hediyeMal));
   d('Net kâr', N(R.fifo.net), N(R.toptan.net));
