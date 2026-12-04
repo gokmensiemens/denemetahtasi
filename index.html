@@ -739,25 +739,27 @@ function ozet() {
   }
   satir('Satış fiyatı', '', '', N(R.gelir));
   satir('');
-  satir('', 'FIFO', 'Toptan');
-  if (G.length) satir('Hediye maliyeti', N(R.fifo.hediyeMal), N(R.toptan.hediyeMal));
-  satir('Net kâr', N(R.fifo.net), N(R.toptan.net));
-  satir('Kâr %', Y(R.fifo.marj), Y(R.toptan.marj));
+  // alt tablolar: etiket A sütununda (boş B/C'ye taşar), tutarlar dar D/E sütunlarında → açıklama sütunu genişliği sorun olmaz
+  const d = (et, ...v) => satir(et, '', '', ...v);
+  d('', 'FIFO', 'Toptan');
+  if (G.length) d('Hediye maliyeti', N(R.fifo.hediyeMal), N(R.toptan.hediyeMal));
+  d('Net kâr', N(R.fifo.net), N(R.toptan.net));
+  d('Kâr %', Y(R.fifo.marj), Y(R.toptan.marj));
   const u = b => b.uygun === null ? '' : b.uygun ? '✅ uygun' : '❌ uygun değil';
-  if (G.length) satir('Hediye', u(R.fifo), u(R.toptan));
+  if (G.length) d('Hediye', u(R.fifo), u(R.toptan));
   satir('');
-  satir('GELİRLER', 'Tutar');
-  satir('BİP', N(R.bipTop));
-  satir('Bundle hakedişi', N(R.bundleHak));
-  satir('Satınalma primi', N(R.satinalma));
-  satir('Toplam gelir', N(R.girdi));
+  d('GELİRLER', 'Tutar');
+  d('BİP', N(R.bipTop));
+  d('Bundle hakedişi', N(R.bundleHak));
+  d('Satınalma primi', N(R.satinalma));
+  d('Toplam gelir', N(R.girdi));
   satir('');
-  satir('GİDERLER', 'Tutar');
-  satir('Ürün başı primi', N(R.listePrim));
-  satir('Personel satış primi', N(R.satisPrim));
-  satir('Banka komisyonu' + ($('posBilgi').textContent ? ' (' + $('posBilgi').textContent + ')' : ''), N(R.posKom));
-  satir('Diğer giderler' + ($('digerAciklama').value.trim() ? ' (' + $('digerAciklama').value.trim() + ')' : ''), N(R.digerGider));
-  satir('Toplam gider', N(R.gider));
+  d('GİDERLER', 'Tutar');
+  d('Ürün başı primi', N(R.listePrim));
+  d('Personel satış primi', N(R.satisPrim));
+  d('Banka komisyonu' + ($('posBilgi').textContent ? ' (' + $('posBilgi').textContent + ')' : ''), N(R.posKom));
+  d('Diğer giderler' + ($('digerAciklama').value.trim() ? ' (' + $('digerAciklama').value.trim() + ')' : ''), N(R.digerGider));
+  d('Toplam gider', N(R.gider));
   return L.join('\n');
 }
 
