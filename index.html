@@ -672,6 +672,11 @@ function tablo(id, rows, tip, A) {
   h += `</tbody><tfoot><tr><td></td><td class="l" colspan="${P ? 7 : 7}">Toplam</td>${P ? `<td><label class="f" style="align-items:flex-end;color:var(--acc2)">Bundle hakedişi (₺, +)<input type="number" data-g="bundleHak" value="${ST.ayar?.bundleHak || 0}" step="500" style="width:100px;border-color:var(--acc)"></label></td>` : ''}<td>${TL(P ? ft.s + hg : ft.d)}${P && hg ? `<div class="mut" style="font-weight:400">hediye ${hg.toLocaleString('tr-TR')} ₺ dahil</div>` : ''}</td>${P ? '' : `<td>${TL(ft.s)}</td>`}<td>${TL(ft.f)}</td><td>${TL(ft.t)}</td><td>${TL(ft.b)}</td><td>${TL(ft.sa)}</td>${P ? `<td class="${ft.nf < 0 ? 'neg' : 'pos'}">${TL(ft.nf)}</td><td class="${ft.nt < 0 ? 'neg' : 'pos'}">${TL(ft.nt)}</td>` : ''}<td></td></tr></tfoot>`;
   t.innerHTML = h;
 }
+// Toptandan dönüş = 1 − (satış − banka komisyonu) ÷ (toptan − BİP − bundle); satınalma primi hariç
+function donus(R) {
+  const taban = R.toptan.paketMal + R.toptan.hediyeMal - R.bipTop - R.bundleHak, net = R.gelir - R.posKom;
+  return { donus: taban > 0 ? (1 - net / taban) * 100 : 0, taban, net };
+}
 function kart(ad, b, R) {
   const v = b.uygun === null ? '<div class="verd na">Hediye seçilmedi</div>'
     : b.uygun ? `<div class="verd ok">✅ HEDİYE EDİLEBİLİR</div>` : `<div class="verd no">❌ HEDİYE EDİLEMEZ <div style="font-size:11px;font-weight:500">${TL(b.hedef - b.net)} ₺ eksik</div></div>`;
@@ -689,6 +694,8 @@ function kart(ad, b, R) {
     <tr><td class="l">Giderler <span class="mut">(ürün başı prim ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)} · banka ${TL(R.posKom)}${R.digerGider ? ' · diğer ' + TL(R.digerGider) : ''})</span></td><td>${n(-R.gider)}</td></tr>
     <tr><td class="l">Hediye maliyeti</td><td>${n(-b.hediyeMal)}</td></tr>
     <tr class="big"><td class="l">NET KÂR <span class="mut" style="font-weight:400;font-size:11px">(hediye düşülmüş)</span></td><td>${n(b.net)}</td></tr>
+    ${ad === 'Toptan' ? (() => { const d = donus(R); return `
+    <tr style="background:#fff6e0"><td class="l"><b>Toptandan dönüş</b> <span class="mut">(1 − (satış − banka ${TL(R.posKom)}) ÷ (toptan − BİP − bundle = ${TL(d.taban)}))</span></td><td><b>%${d.donus.toFixed(1).replace('.', ',')}</b></td></tr>`; })() : ''}
     ${b.hedef ? `<tr><td class="l">Hedef kâr</td><td>${TL(b.hedef)} ₺</td></tr>` : ''}
   </table>${v}</div>`;
 }
@@ -744,6 +751,7 @@ function ozet() {
   if (G.length) d('Hediye maliyeti', N(R.fifo.hediyeMal), N(R.toptan.hediyeMal));
   d('Net kâr', N(R.fifo.net), N(R.toptan.net));
   d('Kâr %', Y(R.fifo.marj), Y(R.toptan.marj));
+  d('Toptandan dönüş', '', Y(donus(R).donus));
   const u = b => b.uygun === null ? '' : b.uygun ? '✅ uygun' : '❌ uygun değil';
   if (G.length) d('Hediye', u(R.fifo), u(R.toptan));
   satir('');
