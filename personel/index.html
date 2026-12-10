@@ -31,6 +31,7 @@ td.l,th.l{text-align:left}
 td.d{white-space:normal;min-width:200px;text-align:left}
 tr.hed td{background:#fff8e6}
 tfoot td{font-weight:bold;background:#f5f7fa}
+tr.smin td{background:#e6f6ec;color:#1a6b3a;font-size:14px}
 .del{background:#dc3545;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px}
 .empty{color:#888;text-align:center;padding:18px}
 .form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
@@ -419,7 +420,7 @@ async function baslat() {
 function bankaDoldur() {
   if (!KOM) return;
   const g = (ad, re) => { const b = KOM.bankalar.filter(x => re.test(x)); return b.length ? `<optgroup label="${ad}">${b.map(x => `<option>${esc(x)}</option>`).join('')}</optgroup>` : ''; };
-  $('banka').innerHTML = '<option value="">Havale / nakit</option>' + g('Siemens', /SİEMENS/i) + g('BSH', /BSH/i)
+  $('banka').innerHTML = '<option value="">Havale / nakit</option>' + g('Siemens', /SİEMENS/i) + g('BSH', /BSH/i) + g('Samsung', /SAMSUNG/i)
     + (KOM.ekstra.length ? '<optgroup label="Kredi">' + KOM.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
   $('taksit').innerHTML = '<option value="1">Tek çekim</option>' + [2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n} taksit</option>`).join('');
 }
@@ -465,14 +466,21 @@ $('q').addEventListener('blur', () => setTimeout(() => $('dd').style.display = '
 function ciz() {
   const t = $('t');
   if (!SEPET.length) { t.innerHTML = '<tr><td class="empty">Henüz ürün eklenmedi.</td></tr>'; return sonuc('na', 'Ürünleri ekleyin ve paket fiyatını yazın.'); }
-  let top = { h: 0, t: 0, k: 0 };
+  let top = { h: 0, t: 0, k: 0, d: 0 };
   t.innerHTML = '<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th><th>🎁 Hediye</th><th></th></tr></thead><tbody>' +
     SEPET.map((kod, i) => {
       const u = DB.urun(kod); const h = i === HEDIYE;
       top.h += Math.ceil(u.havale || 0); top.t += Math.ceil(u.tek || 0); top.k += Math.ceil(u.taksit || 0); // fiyat kontrol sitesi gibi yukarı yuvarlanır, hediye dahil
+      top.d += Math.ceil(u.bip || 0) + Math.ceil(u.phase || 0);
       return `<tr class="${h ? 'hed' : ''}"><td class="l"><b>${esc(kod)}</b></td><td class="d">${esc(u.acik)}</td><td>${u.toplam}</td><td>${C(u.havale)}</td><td>${C(u.tek)}</td><td>${C(u.taksit)}</td>
         <td style="text-align:center"><input type="radio" name="hed" data-h="${i}" ${h ? 'checked' : ''}></td><td><button class="del" data-s="${i}">SİL</button></td></tr>`;
-    }).join('') + `</tbody><tfoot><tr><td class="l" colspan="3">Liste Satış Fiyatı (hediye edilmeden)</td><td>${TL(top.h)}</td><td>${TL(top.t)}</td><td>${TL(top.k)}</td><td style="text-align:center"><label style="font-weight:normal;font-size:12px"><input type="radio" name="hed" data-h="-1" ${HEDIYE === null ? 'checked' : ''}> yok</label></td><td></td></tr></tfoot>`;
+    }).join('') + `</tbody><tfoot><tr><td class="l" colspan="3">Liste Satış Fiyatı (hediye edilmeden)</td><td>${TL(top.h)}</td><td>${TL(top.t)}</td><td>${TL(top.k)}</td><td style="text-align:center"><label style="font-weight:normal;font-size:12px"><input type="radio" name="hed" data-h="-1" ${HEDIYE === null ? 'checked' : ''}> yok</label></td><td></td></tr>`
+    + (() => { // fiyat kontrol sitesiyle aynı: liste − BİP/PhaseOut − bundle
+      const b = +$('bundle').value || 0, d = top.d, r = (lbl, f, cls = '') => `<tr class="${cls}"><td class="l" colspan="3">${lbl}</td><td>${f(top.h)}</td><td>${f(top.t)}</td><td>${f(top.k)}</td><td></td><td></td></tr>`;
+      return r('BİP İndirimi (varsa PhaseOut)', () => d ? TL(d) : '—')
+        + r('Bundle Hakedişi', () => b ? TL(b) : '—')
+        + r('Satılabilir Minimum Tutar', x => (x - d - b) > 0 ? TL(x - d - b) : '—', 'smin');
+    })() + `</tfoot>`;
   hesapla();
 }
 document.addEventListener('change', e => { if (e.target.dataset.h !== undefined) { const v = +e.target.dataset.h; HEDIYE = v < 0 ? null : v; ciz(); } });
@@ -482,7 +490,8 @@ document.addEventListener('click', e => {
   if (HEDIYE === i) HEDIYE = null; else if (HEDIYE > i) HEDIYE--;
   ciz();
 });
-['fiyat', 'bundle'].forEach(id => $(id).addEventListener('input', hesapla));
+$('fiyat').addEventListener('input', hesapla);
+$('bundle').addEventListener('input', ciz);
 ['banka', 'taksit'].forEach(id => $(id).addEventListener('change', hesapla));
 
 function sonuc(cls, txt) { const s = $('sonuc'); s.className = cls; s.textContent = txt; }
