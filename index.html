@@ -3,87 +3,187 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paket Kontrol – Gökmen Teknoloji</title>
+<title>Paket Oluşturucu – Gökmen Teknoloji</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1d2733;--mut:#6b7785;--line:#e2e7ec;--acc:#009999;--acc2:#007a7a;--ok:#1a8f4c;--okbg:#e6f6ec;--no:#c0392b;--nobg:#fdeceb;--warn:#b7791f;--warnbg:#fff6e0}
 *{box-sizing:border-box}
-body{margin:0;font:14px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#f0f2f5;color:#222}
-header{background:#0b2a3a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header h1{font-size:17px;margin:0}
-header .sub{font-size:12px;color:#9fb6c3}
-header .sag{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px}
-header button{background:#dc3545;color:#fff;border:none;border-radius:5px;padding:5px 10px;cursor:pointer;font-weight:bold}
-main{max-width:1200px;margin:0 auto;padding:12px}
-.card{background:#fff;border-radius:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);padding:14px;margin-bottom:12px}
-.card h2{font-size:15px;margin:0 0 10px}
-.search{position:relative}
-.search input{width:100%;font-size:16px;padding:12px;border:2px solid #007bff;border-radius:8px;background:#fffdf0}
-.dd{position:absolute;z-index:20;left:0;right:0;top:100%;background:#fff;border:1px solid #ccc;border-radius:0 0 8px 8px;max-height:320px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.15)}
-.dd div{padding:8px 10px;cursor:pointer;border-bottom:1px solid #f0f0f0;display:flex;gap:10px}
-.dd div.act,.dd div:hover{background:#e8f1ff}
-.dd .k{font-weight:bold;min-width:110px}
-.dd .s{margin-left:auto;color:#777;white-space:nowrap}
+body{margin:0;font:13px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#0b2a3a;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:16px;margin:0;font-weight:600}
+header .sub{color:#9fb6c3;font-size:12px}
+main{max-width:1500px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .tag{font-size:11px;font-weight:500;color:var(--mut)}
+#drop{border:2px dashed #b7c4cf;border-radius:8px;padding:12px;text-align:center;color:var(--mut);cursor:pointer}
+#drop.hover{border-color:var(--acc);background:#e9f7f7}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:#fafbfc;min-width:200px}
+.chip b{display:block;font-size:12px}
+.chip span{font-size:11px;color:var(--mut)}
+.chip.ok{border-color:#9bd3b1;background:var(--okbg)}
+.chip.opt{opacity:.75}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+label.f{display:flex;flex-direction:column;font-size:11px;color:var(--mut);gap:3px}
+select,input[type=text],input[type=number],textarea{font:inherit;border:1px solid #c9d2da;border-radius:5px;padding:5px 7px;background:#fff}
+input[type=number]{width:90px}
+button{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:5px;padding:5px 10px;cursor:pointer}
+button.ghost{background:#fff;color:var(--acc)}
+button.x{background:none;border:none;color:#a0a9b3;font-size:15px;padding:0 4px}
+button.x:hover{color:var(--no)}
+.search{position:relative;flex:1;min-width:300px}
+.search input{width:100%}
+.dd{position:absolute;z-index:20;left:0;right:0;top:100%;background:#fff;border:1px solid #c9d2da;border-radius:0 0 6px 6px;max-height:340px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.dd div{padding:5px 8px;cursor:pointer;display:flex;gap:8px;border-bottom:1px solid #f0f2f4}
+.dd div.act,.dd div:hover{background:#e9f7f7}
+.dd .k{font-weight:600;min-width:110px}
+.dd .s{margin-left:auto;color:var(--mut);white-space:nowrap}
 .tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{padding:7px 8px;border-bottom:1px solid #e5e5e5;text-align:right;white-space:nowrap}
-th{background:#007bff;color:#fff;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f0f3f6;font-weight:600;font-size:11px;color:#44505c;position:sticky;top:0}
 td.l,th.l{text-align:left}
-td.d{white-space:normal;min-width:200px;text-align:left}
-tr.hed td{background:#fff8e6}
-tfoot td{font-weight:bold;background:#f5f7fa}
-.del{background:#dc3545;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px}
-.empty{color:#888;text-align:center;padding:18px}
-.form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
-.form label{display:flex;flex-direction:column;font-size:12px;font-weight:bold;color:#555;gap:4px}
-.form input,.form select{font-size:15px;padding:8px 10px;border:1px solid #bbb;border-radius:6px}
-.form input{width:170px}
-#sonuc{margin-top:14px;padding:18px;border-radius:10px;font-size:22px;font-weight:bold;text-align:center}
-#sonuc.ok{background:#e6f6ec;color:#1a8f4c;border:3px solid #1a8f4c}
-#sonuc.no{background:#fdeceb;color:#c0392b;border:3px solid #c0392b}
-#sonuc.na{background:#f1f1f1;color:#777;font-size:14px;font-weight:normal}
-#giris{position:fixed;inset:0;background:#f0f2f5;z-index:100;display:flex;align-items:center;justify-content:center}
-#giris form{background:#fff;padding:28px 36px;border-radius:10px;box-shadow:0 2px 15px rgba(0,0,0,.15);width:300px;display:flex;flex-direction:column;gap:10px}
-#giris input{padding:10px;border:2px solid #ddd;border-radius:6px;font-size:14px}
-#giris button{padding:10px;background:#007bff;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer}
-#gHata{color:#dc3545;font-size:12px;text-align:center;min-height:16px}
+td.desc{white-space:normal;min-width:220px;max-width:360px;text-align:left}
+tr.gift td{background:#fffaf0}
+tr.det td{background:#f9fbfc;text-align:left;white-space:normal}
+tfoot td{font-weight:700;background:#f7f9fa}
+.mut{color:var(--mut)}
+.w{color:var(--warn)}
+.tg{cursor:pointer;color:var(--acc);user-select:none}
+.pill{display:inline-block;padding:1px 6px;border-radius:9px;font-size:10px;background:#eef2f5;color:#44505c;margin-left:4px}
+.pill.r{background:var(--nobg);color:var(--no)}
+.lots{display:flex;gap:6px;flex-wrap:wrap}
+.lot{border:1px solid var(--line);border-radius:5px;padding:3px 6px;background:#fff;font-size:11px}
+.lot.use{border-color:var(--acc);background:#e9f7f7}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px}
+.rc{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.rc h3{margin:0;padding:8px 12px;font-size:13px;background:#f0f3f6;display:flex;justify-content:space-between;align-items:center}
+.rc table td{padding:4px 12px}
+.rc .big td{font-size:14px;font-weight:700}
+.verd{padding:10px 12px;font-weight:700;font-size:14px;text-align:center}
+.verd.ok{background:var(--okbg);color:var(--ok)}
+.verd.no{background:var(--nobg);color:var(--no)}
+.verd.na{background:#f4f6f8;color:var(--mut);font-weight:500;font-size:12px}
+.neg{color:var(--no)}
+.pos{color:var(--ok)}
+.bund{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:8px}
+.bi{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:12px}
+.bi .t{font-weight:600;margin-bottom:4px}
+.bi .o{display:flex;gap:12px;flex-wrap:wrap}
+.bi details{color:var(--mut);font-size:11px;margin-top:4px}
+.empty{color:var(--mut);padding:14px;text-align:center}
+.note{font-size:11px;color:var(--mut);margin-top:6px}
+.sug td{cursor:default}
+.sug tr:hover td{background:#f3fbfb}
+.hide{display:none}
+.gid td{vertical-align:middle}
+.gid td:last-child{font-weight:600;font-size:13px;width:120px}
+#giris{position:fixed;inset:0;background:#0b2a3a;display:flex;align-items:center;justify-content:center;z-index:100}
+#giris form{background:#fff;border-radius:10px;padding:24px 28px;width:320px;display:flex;flex-direction:column;gap:10px}
+#giris h2{margin:0 0 4px;font-size:16px}
+#giris input{padding:8px 10px}
+#giris .hata{color:var(--no);font-size:12px;min-height:16px}
 body.kilit header,body.kilit main{display:none}
-@media(max-width:600px){.form label{width:100%}.form input,.form select{width:100%}}
 </style>
 </head>
 <body class="kilit">
 <div id="giris"><form id="girisForm" autocomplete="off">
-  <h3 style="margin:0;text-align:center">Paket Kontrol – Giriş</h3>
-  <input id="gKul" placeholder="Kullanıcı adı" autocapitalize="off" spellcheck="false">
-  <input id="gSif" type="password" placeholder="Şifre" autocapitalize="off" spellcheck="false">
+  <h2>🎁 Paket Oluşturucu</h2>
+  <input type="text" id="gKul" placeholder="Kullanıcı adı" autocapitalize="off" autocomplete="off">
+  <input type="password" id="gSif" placeholder="Şifre" autocomplete="off">
   <button type="submit">Giriş</button>
-  <div id="gHata"></div>
+  <div class="hata" id="gHata"></div>
 </form></div>
 <header>
-  <h1>🎁 Paket Kontrol</h1><span class="sub" id="durum">Veriler yükleniyor…</span>
-  <span class="sag"><span id="oturum"></span><button onclick="cikis()">Çıkış</button></span>
+  <h1>🎁 Paket Oluşturucu</h1>
+  <span class="sub" id="durum">Dosyalar repodan yükleniyor…</span>
 </header>
 <main>
-  <section class="card">
-    <h2>1 · Ürünleri ekleyin</h2>
-    <div class="search"><input id="q" placeholder="Ürün kodu veya adı yazın, Enter'a basın" autocomplete="off"><div class="dd" id="dd" style="display:none"></div></div>
-  </section>
-  <section class="card">
-    <h2>2 · Paket <span style="font-weight:normal;font-size:12px;color:#777">— hediye edilecek ürünü 🎁 sütunundan seçin</span></h2>
-    <div class="tw"><table id="t"></table></div>
-  </section>
-  <section class="card">
-    <h2>3 · Teklif</h2>
-    <div class="form">
-      <label>Paket satış fiyatı (hediye dahil, ₺)<input type="number" id="fiyat" placeholder="örn. 225000"></label>
-      <label>Bundle hakedişi (₺)<input type="number" id="bundle" placeholder="0"></label>
-      <label>Banka<select id="banka"><option value="">Havale / nakit</option></select></label>
-      <label>Taksit<select id="taksit"><option value="1">Tek çekim</option></select></label>
-    </div>
-    <div id="sonuc" class="na">Ürünleri ekleyin ve paket fiyatını yazın.</div>
-  </section>
+
+<section class="card">
+  <h2>1 · Ayarlar</h2>
+  <div class="row">
+    <label class="f">Satış fiyat tipi
+      <select id="fiyatTipi"><option value="havale">HAVALE</option><option value="tek">TEK ÇEKİM</option><option value="taksit">TAKSİT 3/6</option></select></label>
+    <label class="f">FIFO stok bazı
+      <select id="stokBaz"><option value="toplam">Toplam stok (tüm depo + mağaza)</option><option value="horoz">Sadece Horoz</option></select></label>
+    <label class="f"><b style="color:var(--acc2)">Paket toplam satış fiyatı (₺)</b><input type="number" id="paketFiyat" placeholder="boş = ürün fiyatları" step="1000" style="width:150px;border-color:var(--acc)"></label>
+    <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
+    <label class="f">Satınalma primi % (gelir +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
+    <span style="flex:1"></span>
+    <button class="ghost" id="kopyala">📋 Özeti kopyala</button>
+    <button class="ghost" id="temizle">Paketi temizle</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2>2 · Paket ürünleri <span class="tag">Kod veya açıklama yazın · Enter ilkini ekler</span></h2>
+  <div class="row" style="margin-bottom:8px">
+    <div class="search"><input type="text" id="qP" placeholder="Paket ürünü ara… (örn. KG86, bulaşık, iQ500)" autocomplete="off"><div class="dd hide" id="ddP"></div></div>
+    <button class="ghost" id="topluBtn">Toplu kod yapıştır</button>
+  </div>
+  <div id="toplu" class="hide" style="margin-bottom:8px">
+    <textarea id="topluTxt" rows="4" style="width:100%" placeholder="Her satıra bir kod; isterseniz yanına adet:  KG86NAID2N 1"></textarea>
+    <div class="row" style="margin-top:6px"><button id="topluEkle">Pakete ekle</button><span class="mut" id="topluMsg"></span></div>
+  </div>
+  <div class="tw"><table id="tP"></table></div>
+</section>
+
+<section class="card">
+  <h2>3 · Gider kalemleri <span class="tag">Net satış tutarı üzerinden hesaplanır</span></h2>
+  <div class="tw"><table class="gid">
+    <thead><tr><th class="l">Gider</th><th class="l">Ayar</th><th>Tutar</th></tr></thead>
+    <tbody>
+      <tr><td class="l"><b>Ürün başı primi</b><div class="mut">listeden satılan ürünlerde personele</div></td><td class="l" id="gUrunDetay"></td><td class="neg" id="gT1"></td></tr>
+      <tr><td class="l"><b>Personel satış primi</b></td><td class="l"><label>% <input type="number" id="satisPrimOran" value="1" step="0.25" style="width:80px"></label></td><td class="neg" id="gT2"></td></tr>
+      <tr><td class="l"><b>Banka komisyon gideri</b><div class="mut" id="posBilgi"></div></td><td class="l"><div class="row" style="gap:8px">
+        <select id="banka"><option value="">Havale / elle %</option></select>
+        <select id="taksit"><option value="1">Tek çekim</option><option value="2">2 taksit</option><option value="3">3 taksit</option><option value="4">4 taksit</option><option value="5">5 taksit</option><option value="6">6 taksit</option><option value="7">7 taksit</option><option value="8">8 taksit</option><option value="9">9 taksit</option></select>
+        <label>% <input type="number" id="posOran" value="0" step="0.01" style="width:80px"></label></div></td><td class="neg" id="gT3"></td></tr>
+      <tr><td class="l"><b>Diğer giderler</b><div class="mut">hesaplanamayan, elle</div></td><td class="l"><div class="row" style="gap:8px">
+        <input type="text" id="digerAciklama" placeholder="açıklama (nakliye, montaj, …)" style="width:260px">
+        <label>₺ <input type="number" id="digerGider" value="0" step="100" style="width:110px"></label></div></td><td class="neg" id="gT4"></td></tr>
+    </tbody>
+    <tfoot><tr><td class="l" colspan="2">Toplam gider</td><td class="neg" id="gTop"></td></tr></tfoot>
+  </table></div>
+</section>
+
+<section class="card">
+  <h2>4 · Hediye ürün <span class="tag">Hediye, KDV çıkması için ayarlardaki fatura bedeliyle (varsayılan 5 ₺) satılır; maliyeti düşülür</span></h2>
+  <div class="row" style="margin-bottom:8px">
+    <div class="search"><input type="text" id="qH" placeholder="Hediye ürünü ara… (örn. VSM120, kahve, mikrodalga)" autocomplete="off"><div class="dd hide" id="ddH"></div></div>
+  </div>
+  <div class="tw"><table id="tH"></table></div>
+</section>
+
+
+<section class="card">
+  <h2>5 · Sonuç</h2>
+  <div class="res" id="res"></div>
+  <div class="note">Net kâr = Paket satış − indirimler − paket maliyeti − hediye maliyeti + girdiler (BİP, bundle hakedişi, satınalma primi = prim hariç olmayan ürünlerde FIFO maliyet × %) − giderler (ürün başı primi + personel satış primi + banka komisyonu + diğer giderler). Satır net kârına bundle hakedişi ve ek indirim dahil değildir; onlar sonuç kartında hesaplanır. Tüm tutarlar KDV dahil. FIFO'da stok yetmeyen birimler toptan fiyattan hesaplanır (⚠).</div>
+</section>
+
+<section class="card">
+  <h2>6 · Paket projeksiyonu <span class="tag">Aynı paket art arda satılırsa: her paket bir öncekinin bıraktığı FIFO katmanlarından maliyetlenir; stok biten ürün toptandan hesaplanır</span></h2>
+  <div class="row" style="margin-bottom:8px"><label class="f">Paket sayısı<input type="number" id="pSay" value="10" min="1" max="100"></label><span class="mut" id="pInfo"></span></div>
+  <div class="tw"><table id="tPr"></table></div>
+</section>
+
+<section class="card">
+  <h2>7 · Bu pakete hediye edilebilecek ürünler <span class="tag">Kalan bütçeye sığan stoklu ürünler, normal satış değerine göre sıralı</span></h2>
+  <div class="row" style="margin-bottom:8px">
+    <label class="f">Öneri şekli<select id="sMod"><option value="yerine">Mevcut hediyenin yerine</option><option value="ek">Ek (2.) hediye olarak</option></select></label>
+    <label class="f">Kâr şartı<select id="sBaz"><option value="fifo">FIFO kârı ≥ 0</option><option value="toptan">Toptan kârı ≥ 0</option></select></label>
+    <label class="f">Ürün grubu<select id="sGrup"><option value="">Tümü</option></select></label>
+    <label class="f">Filtre<input type="text" id="sQ" placeholder="kod / açıklama"></label>
+    <span class="mut" id="sInfo"></span>
+  </div>
+  <div class="tw sug" style="max-height:420px;overflow:auto"><table id="tS"></table></div>
+</section>
+
 </main>
 <script>
-// ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 const PK = (() => {
   const norm = s => String(s ?? '').trim().toUpperCase();
@@ -357,152 +457,372 @@ const PK = (() => {
   return { parseFiyat, parseToptan, parseKomisyon, adTarihi, enYeni, parseStok, parseMaliyet, hesapla, db, norm, lotAt, stokKatmanlari };
 })();
 
+
 </script>
 <script>
-// Personel ekranı: maliyet / kâr / toptan gösterilmez; sadece paketin hediyeyle onaylanıp onaylanmadığı.
-const AYAR = { esikYuzde: 6, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'toplam' };
-const BASE = '../';
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const TL = n => n == null || isNaN(n) ? '—' : (Math.round(n) || 0).toLocaleString('tr-TR');
-const C = n => n == null || isNaN(n) || !n ? '—' : Math.ceil(n).toLocaleString('tr-TR');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const trl = s => String(s ?? '').toLocaleLowerCase('tr-TR');
+const TIP_AD = { havale: 'HAVALE', tek: 'TEK ÇEKİM', taksit: 'TAKSİT' };
 
-// ---------- giriş (fiyat kontrol sitesiyle aynı kullanıcılar, 24 saat) ----------
-const KULLANICI_HASH = {
-  "cepa": "0d26bb4414555734a27f2b7f17be83e0e7e86205fa9cb4857283cd600d1d6208",
-  "ankamall": "a4202be0f0648ba27ced0d63ea758b9b2d7d86854267f39bea92c95a19f69744",
-  "panora": "2534ae5f99fb8b1f0a7fa79030ea09fd59530ed01e24f0fcdf0faa046ffcf0f1",
-  "optimum": "642a8fb82ec1797db954ab0096f6cfb90165bdd453af3ccfa95a6210c0abb7d1",
-  "onetower": "7a82b6072f54428067570168e824274e5b29989b59989d62dd49fc7c18a2d2f5",
-  "merkez": "9ffc2c20a283c2e5253eae42a74a111e650f62ccc5922b5401a6e8b7fb70d6e0"
-};
+const D = { fiyat: null, toptan: null, stok: null, maliyet: null, komisyon: null };
+const META = {};
+let DB = null;
+let ST = { satirlar: [], bundle: {}, acik: {} };
+try { const s = JSON.parse(localStorage.getItem('paket_state') || 'null'); if (s) ST = Object.assign(ST, s); } catch (e) {}
+const kaydet = () => { try { localStorage.setItem('paket_state', JSON.stringify(ST)); } catch (e) {} };
 
-const SURE = 24 * 60 * 60 * 1000;
-async function sha256Hex(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
-function girisAc(kul) { $('giris').style.display = 'none'; document.body.classList.remove('kilit'); $('oturum').textContent = 'Oturum: ' + kul.toUpperCase(); baslat(); }
-$('girisForm').onsubmit = async e => {
-  e.preventDefault();
-  const u = $('gKul').value.trim().toLowerCase(), p = $('gSif').value.toLowerCase();
-  if (KULLANICI_HASH[u] && KULLANICI_HASH[u] === await sha256Hex('sk1|' + u + '|' + p)) {
-    localStorage.setItem('pkGirisZamani', Date.now()); localStorage.setItem('pkGirisKullanici', u); girisAc(u);
-  } else { $('gHata').textContent = '❌ Kullanıcı adı veya şifre hatalı'; $('gSif').value = ''; }
-};
-function cikis() { localStorage.removeItem('pkGirisZamani'); localStorage.removeItem('pkGirisKullanici'); location.reload(); }
-
-// ---------- veri ----------
-let DB = null, KOM = null, FIYAT = null, BASLADI = false;
-const SEPET = []; let HEDIYE = null; // SEPET: kod listesi (her satır 1 adet), HEDIYE: SEPET indeksi
-function turu(ad) {
-  const x = ad.toLocaleUpperCase('tr-TR').replace(/İ/g, 'I'); if (!/\.XLSX?$/.test(x) || ad.startsWith('~$')) return null;
-  if (x.includes('KOMISYON')) return 'komisyon'; if (x.includes('MALIYET')) return 'maliyet'; if (x.includes('TOPTAN')) return 'toptan'; if (x.includes('STOK')) return 'stok';
+// ---------- Repodan okuma (manifest.json → dosya adları) ----------
+function yukle(t, wb) {
+  if (t === 'fiyat') D.fiyat = PK.parseFiyat(XLSX, wb);
+  if (t === 'toptan') D.toptan = PK.parseToptan(XLSX, wb);
+  if (t === 'stok') D.stok = PK.parseStok(XLSX, wb);
+  if (t === 'maliyet') D.maliyet = PK.parseMaliyet(XLSX, wb);
+  if (t === 'komisyon') D.komisyon = PK.parseKomisyon(XLSX, wb);
+}
+// manifest'teki dosya bulunamazsa repo GitHub API ile listelenir, türü adından bulunur (manifest_guncelle.py ile aynı kural)
+function dosyaTuru(ad) {
+  const x = ad.toLocaleUpperCase('tr-TR').replace(/İ/g, 'I');
+  if (!/\.XLSX?$/.test(x) || ad.startsWith('~$')) return null;
+  if (x.includes('KOMISYON')) return 'komisyon';
+  if (x.includes('MALIYET')) return 'maliyet';
+  if (x.includes('TOPTAN')) return 'toptan';
+  if (x.includes('STOK')) return 'stok';
   return x.endsWith('.XLSX') ? 'fiyat' : null;
 }
-const wbOku = async ad => { const r = await fetch(BASE + encodeURIComponent(ad) + '?_=' + Date.now()); if (!r.ok) throw new Error(r.status); return XLSX.read(await r.arrayBuffer(), { type: 'array' }); };
-async function baslat() {
-  if (BASLADI) return; BASLADI = true;
-  try {
-    // dosya listesi: dosyalar.json (Pages her yüklemede üretir) → yoksa manifest.json
-    let liste = null, M = {};
-    try { const r = await fetch(BASE + 'dosyalar.json?_=' + Date.now()); if (r.ok) liste = await r.json(); } catch (e) {}
-    if (!liste) { try { M = await (await fetch(BASE + 'manifest.json?_=' + Date.now())).json(); } catch (e) {} }
-    const bul = async t => { const ad = liste ? PK.enYeni(liste.filter(n => turu(n) === t)) : M[t]; return ad ? wbOku(ad) : null; };
-    const [f, m, k] = await Promise.all([bul('fiyat'), bul('maliyet'), bul('komisyon')]);
-    if (!f || !m) throw new Error('Fiyat veya maliyet dosyası bulunamadı');
-    FIYAT = PK.parseFiyat(XLSX, f);
-    DB = PK.db(FIYAT, null, null, PK.parseMaliyet(XLSX, m));
-    KOM = k ? PK.parseKomisyon(XLSX, k) : null;
-    $('durum').textContent = '✔ Hazır';
-    bankaDoldur(); ciz();
-  } catch (e) { $('durum').textContent = '⚠ ' + e.message; }
+// Dosya listesi: GitHub Pages her yüklemede dosyalar.json'ı yeniden üretir (workflow gerekmez).
+// O yoksa GitHub API (saatte 60 istek sınırı var), o da yoksa manifest.json.
+let REPO_LISTE = null;
+async function repoListesi() {
+  if (REPO_LISTE) return REPO_LISTE;
+  try { const r = await fetch('./dosyalar.json?_=' + Date.now()); if (r.ok) return (REPO_LISTE = await r.json()); } catch (e) {}
+  const owner = location.hostname.split('.')[0], repo = location.pathname.split('/').filter(Boolean)[0];
+  const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/?_=${Date.now()}`);
+  if (!r.ok) throw new Error('repo listelenemedi');
+  return (REPO_LISTE = (await r.json()).filter(f => f.type === 'file').map(f => f.name));
 }
-function bankaDoldur() {
-  if (!KOM) return;
-  const g = (ad, re) => { const b = KOM.bankalar.filter(x => re.test(x)); return b.length ? `<optgroup label="${ad}">${b.map(x => `<option>${esc(x)}</option>`).join('')}</optgroup>` : ''; };
-  $('banka').innerHTML = '<option value="">Havale / nakit</option>' + g('Siemens', /SİEMENS/i) + g('BSH', /BSH/i)
-    + (KOM.ekstra.length ? '<optgroup label="Kredi">' + KOM.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
-  $('taksit').innerHTML = '<option value="1">Tek çekim</option>' + [2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n} taksit</option>`).join('');
+async function dosyaOku(ad) {
+  const res = await fetch('./' + encodeURIComponent(ad) + '?_=' + Date.now());
+  if (!res.ok) throw new Error(res.status);
+  return XLSX.read(await res.arrayBuffer(), { type: 'array' });
 }
-function posOran() {
-  const b = $('banka').value, n = +$('taksit').value || 1; if (!KOM || !b) return { oran: 0 };
-  if (b.startsWith('kredi:')) return { oran: KOM.ekstra[+b.slice(6)].oran * 100 };
-  const o = KOM.oranlar[b] && KOM.oranlar[b][n]; return o == null ? { yok: true } : { oran: o * 100 };
+async function repodanYukle() {
+  const AD = { fiyat: 'Fiyat', maliyet: 'Maliyet', stok: 'Horoz stok', komisyon: 'Komisyon' }; // toptan fiyatları fiyat dosyasının TOPTAN sütunundan
+  let liste = null, M = {};
+  try { liste = await repoListesi(); } catch (e) {}
+  if (!liste) { try { const r = await fetch('./manifest.json?_=' + Date.now()); if (r.ok) M = await r.json(); } catch (e) {} }
+  await Promise.all(Object.keys(AD).map(async t => {
+    const ad = liste ? PK.enYeni(liste.filter(n => dosyaTuru(n) === t)) : M[t];
+    if (!ad) { META[t] = null; return; }
+    try { yukle(t, await dosyaOku(ad)); META[t] = { ad }; } catch (e) { META[t] = { ad, hata: true }; }
+  }));
+  $('durum').innerHTML = Object.entries(AD).map(([t, ad]) => META[t]?.ad
+    ? `<span title="${META[t].hata ? 'Dosya okunamadı' : ''}">${META[t].hata ? '⚠' : '✔'} ${ad}: ${esc(META[t].ad)}</span>` : `<span>○ ${ad}: yok</span>`).join(' &nbsp;·&nbsp; ')
+    + (liste ? '' : ' &nbsp;·&nbsp; <span title="dosyalar.json okunamadı">⚠ dosya listesi yok, manifest.json kullanıldı</span>');
+  hazirla();
+}
+// ---------- banka komisyonu ----------
+const EN_IYI = '__eniyi__';
+function bankaListesi() {
+  const K = D.komisyon, sel = $('banka'), cur = ST.ayar?.banka || sel.value;
+  if (!K) return;
+  const sie = K.bankalar.filter(b => /SİEMENS/i.test(b)), bsh = K.bankalar.filter(b => /BSH/i.test(b)), sam = K.bankalar.filter(b => !/SİEMENS|BSH/i.test(b));
+  sel.innerHTML = '<option value="">Havale / elle %</option><option value="' + EN_IYI + '">⭐ En avantajlı Siemens bankası</option>'
+    + (sie.length ? '<optgroup label="Siemens">' + sie.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
+    + (bsh.length ? '<optgroup label="BSH">' + bsh.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
+    + (sam.length ? '<optgroup label="Samsung">' + sam.map(b => `<option>${esc(b)}</option>`).join('') + '</optgroup>' : '')
+    + (K.ekstra.length ? '<optgroup label="Kredi">' + K.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : '';
+}
+function komisyonUygula() {
+  const K = D.komisyon, b = $('banka').value, n = +$('taksit').value || 1;
+  $('taksit').disabled = !b || b.startsWith('kredi:');
+  if (!K || !b) { $('posBilgi').textContent = ''; $('posOran').readOnly = false; return; }
+  let ad = b, o = null;
+  if (b.startsWith('kredi:')) { const e = K.ekstra[+b.slice(6)]; ad = e.ad; o = e.oran; }
+  else if (b === EN_IYI) {
+    K.bankalar.filter(x => /SİEMENS/i.test(x)).forEach(x => { const v = K.oranlar[x][n]; if (v != null && (o === null || v < o)) { o = v; ad = x; } });
+  } else o = K.oranlar[b]?.[n] ?? null;
+  $('posOran').readOnly = true;
+  if (o === null) { $('posOran').value = 0; $('posBilgi').textContent = `⚠ ${ad}: ${n === 1 ? 'tek çekim' : n + ' taksit'} oranı yok`; return; }
+  $('posOran').value = +(o * 100).toFixed(4);
+  $('posBilgi').textContent = `${ad} · ${b.startsWith('kredi:') ? 'kredi' : n === 1 ? 'tek çekim' : n + ' taksit'}`;
+}
+function hazirla() {
+  bankaListesi(); komisyonUygula();
+  DB = D.fiyat ? PK.db(D.fiyat, D.toptan, D.stok, D.maliyet) : null;
+  if (DB) {
+    const g = [...new Set([...D.fiyat.urunler.values()].map(u => u.grup).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+    const cur = $('sGrup').value;
+    $('sGrup').innerHTML = '<option value="">Tümü</option>' + g.map(x => `<option ${x === cur ? 'selected' : ''}>${esc(x)}</option>`).join('');
+  }
+  render();
 }
 
 // ---------- arama ----------
-let act = 0, bulunan = [];
-function ara() {
-  const q = trl($('q').value.trim()); const dd = $('dd');
-  if (!DB || q.length < 2) { dd.style.display = 'none'; return; }
-  const ws = q.split(/\s+/);
-  bulunan = [...FIYAT.urunler.values()].filter(u => ws.every(w => trl(u.kod + ' ' + u.acik).includes(w)))
-    .sort((a, b) => (trl(b.kod).startsWith(q) - trl(a.kod).startsWith(q))).slice(0, 20);
-  act = 0;
-  dd.innerHTML = bulunan.length ? bulunan.map((u, i) => `<div data-i="${i}" class="${i ? '' : 'act'}"><span class="k">${esc(u.kod)}</span><span>${esc(u.acik)}</span><span class="s">${TL(u.taksit)} ₺</span></div>`).join('') : '<div style="color:#888">Bulunamadı</div>';
-  dd.style.display = '';
+function arama(inp, dd, tip) {
+  let act = 0, list = [];
+  const goster = () => {
+    if (!DB) { dd.classList.add('hide'); return; }
+    const q = trl(inp.value.trim()); if (q.length < 2) { dd.classList.add('hide'); return; }
+    const ws = q.split(/\s+/);
+    list = [...D.fiyat.urunler.values()].map(u => ({ u, s: trl(u.kod + ' ' + u.acik + ' ' + u.grup) }))
+      .filter(x => ws.every(w => x.s.includes(w)))
+      .sort((a, b) => (trl(b.u.kod).startsWith(q) - trl(a.u.kod).startsWith(q)) || ((DB.urun(b.u.kod).toplam > 0) - (DB.urun(a.u.kod).toplam > 0)))
+      .slice(0, 25).map(x => DB.urun(x.u.kod));
+    act = 0;
+    dd.innerHTML = list.length ? list.map((u, i) => `<div data-i="${i}" class="${i === 0 ? 'act' : ''}"><span class="k">${esc(u.kod)}</span><span>${esc(u.acik)}</span><span class="s">${TL(u.havale)} ₺ · stok ${u.toplam}</span></div>`).join('') : '<div class="mut">Bulunamadı</div>';
+    dd.classList.remove('hide');
+  };
+  const sec = i => { const u = list[i]; if (!u) return; ekle(u.kod, 1, tip); inp.value = ''; dd.classList.add('hide'); inp.focus(); };
+  inp.addEventListener('input', goster);
+  inp.addEventListener('focus', goster);
+  inp.addEventListener('keydown', e => {
+    const n = dd.children.length;
+    if (e.key === 'ArrowDown') { act = Math.min(n - 1, act + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); e.preventDefault(); }
+    else if (e.key === 'Enter') { sec(act); e.preventDefault(); return; }
+    else if (e.key === 'Escape') { dd.classList.add('hide'); return; } else return;
+    [...dd.children].forEach((c, i) => c.classList.toggle('act', i === act)); dd.children[act]?.scrollIntoView({ block: 'nearest' });
+  });
+  dd.addEventListener('mousedown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); sec(+d.dataset.i); } });
+  inp.addEventListener('blur', () => setTimeout(() => dd.classList.add('hide'), 150));
 }
-function ekle(u) {
-  if (!u) return; SEPET.push(u.kod);
-  if (HEDIYE === null && /kahve/i.test(u.acik)) HEDIYE = SEPET.length - 1;
-  $('q').value = ''; $('dd').style.display = 'none'; $('q').focus(); ciz();
+function ekle(kod, adet, tip) {
+  const u = DB.urun(kod); if (!u) return false;
+  const ex = ST.satirlar.find(s => s.kod === u.kod && s.tip === tip);
+  if (ex) ex.adet += adet; else ST.satirlar.push({ kod: u.kod, adet, tip, bip: false, hak: false, po: false });
+  kaydet(); render(); return true;
 }
-$('q').addEventListener('input', ara);
-$('q').addEventListener('keydown', e => {
-  const n = bulunan.length;
-  if (e.key === 'ArrowDown') { act = Math.min(n - 1, act + 1); e.preventDefault(); }
-  else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); e.preventDefault(); }
-  else if (e.key === 'Enter') {
-    e.preventDefault();
-    const tam = DB && DB.urun($('q').value.trim());   // tam kod yapıştırıldıysa direkt ekle
-    return ekle(tam || bulunan[act]);
-  } else if (e.key === 'Escape') { $('dd').style.display = 'none'; return; } else return;
-  [...$('dd').children].forEach((c, i) => c.classList.toggle('act', i === act));
-});
-$('dd').addEventListener('mousedown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); ekle(bulunan[+d.dataset.i]); } });
-$('q').addEventListener('blur', () => setTimeout(() => $('dd').style.display = 'none', 150));
 
-// ---------- tablo + sonuç ----------
-function ciz() {
-  const t = $('t');
-  if (!SEPET.length) { t.innerHTML = '<tr><td class="empty">Henüz ürün eklenmedi.</td></tr>'; return sonuc('na', 'Ürünleri ekleyin ve paket fiyatını yazın.'); }
-  let top = { h: 0, t: 0, k: 0 };
-  t.innerHTML = '<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th><th>🎁 Hediye</th><th></th></tr></thead><tbody>' +
-    SEPET.map((kod, i) => {
-      const u = DB.urun(kod); const h = i === HEDIYE;
-      top.h += Math.ceil(u.havale || 0); top.t += Math.ceil(u.tek || 0); top.k += Math.ceil(u.taksit || 0); // fiyat kontrol sitesi gibi yukarı yuvarlanır, hediye dahil
-      return `<tr class="${h ? 'hed' : ''}"><td class="l"><b>${esc(kod)}</b></td><td class="d">${esc(u.acik)}</td><td>${u.toplam}</td><td>${C(u.havale)}</td><td>${C(u.tek)}</td><td>${C(u.taksit)}</td>
-        <td style="text-align:center"><input type="radio" name="hed" data-h="${i}" ${h ? 'checked' : ''}></td><td><button class="del" data-s="${i}">SİL</button></td></tr>`;
-    }).join('') + `</tbody><tfoot><tr><td class="l" colspan="3">Liste Satış Fiyatı (hediye edilmeden)</td><td>${TL(top.h)}</td><td>${TL(top.t)}</td><td>${TL(top.k)}</td><td style="text-align:center"><label style="font-weight:normal;font-size:12px"><input type="radio" name="hed" data-h="-1" ${HEDIYE === null ? 'checked' : ''}> yok</label></td><td></td></tr></tfoot>`;
-  hesapla();
+// ---------- render ----------
+function ayar() {
+  const bs = [{ hakedis: +(ST.ayar?.bundleHak) || 0, indirim: 0, hak: true }];
+  return { fiyatTipi: $('fiyatTipi').value, stokBaz: $('stokBaz').value, hedefTL: 0, hedefYuzde: 0, ekIndirim: 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0, digerGider: +$('digerGider').value || 0,
+    satinalmaOran: +$('satinalmaOran').value || 0, satisPrimOran: +$('satisPrimOran').value || 0 };
 }
-document.addEventListener('change', e => { if (e.target.dataset.h !== undefined) { const v = +e.target.dataset.h; HEDIYE = v < 0 ? null : v; ciz(); } });
+let SON = null;
+function render() {
+  if (!DB) {
+    ['tP', 'tH', 'tS'].forEach(id => $(id).innerHTML = '<tr><td class="empty">Fiyat listesi yükleniyor / repoda bulunamadı.</td></tr>');
+    $('res').innerHTML = ''; return;
+  }
+  const A = ayar();
+  const R = PK.hesapla(DB, ST.satirlar, A); SON = { R, A };
+  tablo('tP', R.satirlar.filter(r => r.tip === 'paket'), 'paket', A);
+  tablo('tH', R.satirlar.filter(r => r.tip === 'hediye'), 'hediye', A);
+  sonuc(R, A);
+  const urunP = R.satirlar.filter(r => !r.yok && r.hakTL);
+  $('gUrunDetay').innerHTML = urunP.length ? urunP.map(r => `${esc(r.kod)} ${r.adet > 1 ? r.adet + '× ' : ''}${TL(r.hakTL)} ₺`).join(' · ') : '<span class="mut">prim tanımlı ürün yok</span>';
+  [['gT1', R.listePrim], ['gT2', R.satisPrim], ['gT3', R.posKom], ['gT4', R.digerGider], ['gTop', R.gider]].forEach(([id, v]) => $(id).textContent = v ? '−' + TL(v) + ' ₺' : '—');
+  projeksiyon(A);
+  oneriler(A, R);
+}
+function projeksiyon(A) {
+  const t = $('tPr');
+  const sat = ST.satirlar.filter(s => DB.urun(s.kod));
+  if (!sat.some(s => s.tip === 'paket')) { t.innerHTML = '<tr><td class="empty">Önce paket ürünlerini ekleyin.</td></tr>'; $('pInfo').textContent = ''; return; }
+  const n = Math.min(100, Math.max(1, +$('pSay').value || 10));
+  const paketBasi = {}; sat.forEach(s => paketBasi[s.kod] = (paketBasi[s.kod] || 0) + s.adet);
+  let kum = 0, ilkZarar = null; const rows = [];
+  for (let k = 1; k <= n; k++) {
+    const once = Object.fromEntries(Object.entries(paketBasi).map(([kod, a]) => [kod, a * (k - 1)]));
+    const R = PK.hesapla(DB, sat, { ...A, oncekiTuketim: once });
+    const bitti = R.satirlar.filter(r => !r.yok && r.fifoEksik).map(r => r.kod);
+    const mal = R.satirlar.reduce((x, r) => x + (r.yok ? 0 : r.fifoMal || 0), 0);
+    kum += R.fifo.net; if (R.fifo.net < 0 && ilkZarar === null) ilkZarar = k;
+    rows.push({ k, mal, net: R.fifo.net, marj: R.fifo.marj, kum, tnet: R.toptan.net, bitti });
+  }
+  const c = x => x < 0 ? 'neg' : 'pos';
+  $('pInfo').innerHTML = `${n} paket toplam FIFO kârı: <b class="${c(kum)}">${TL(kum)} ₺</b>` + (ilkZarar ? ` · <b class="neg">${ilkZarar}. paketten itibaren zarar</b>` : ' · hiçbir pakette zarar yok');
+  const maxM = Math.max(...rows.map(r => Math.abs(r.marj)), 1);
+  t.innerHTML = `<thead><tr><th>Paket</th><th>FIFO maliyet<br><span class="mut" style="font-weight:400">ürünler + hediye</span></th><th>FIFO net kâr</th><th>FIFO kâr %</th><th class="l" style="width:180px"></th><th>Kümülatif FIFO kâr</th><th>Toptan net kâr</th><th class="l">Stok durumu</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td><b>${r.k}.</b></td><td>${TL(r.mal)}</td><td class="${c(r.net)}"><b>${TL(r.net)}</b></td><td class="${c(r.marj)}">%${r.marj.toFixed(1)}</td>
+      <td class="l"><div style="height:10px;border-radius:3px;width:${Math.abs(r.marj) / maxM * 170}px;background:${r.marj < 0 ? 'var(--no)' : 'var(--ok)'}"></div></td>
+      <td class="${c(r.kum)}">${TL(r.kum)}</td><td class="${c(r.tnet)}">${TL(r.tnet)}</td>
+      <td class="l">${r.bitti.length ? `<span class="w">⚠ FIFO stok bitti → toptan: ${r.bitti.map(esc).join(', ')}</span>` : '<span class="mut">stoktan</span>'}</td></tr>`).join('') + '</tbody>';
+}
+function lotHtml(r) {
+  if (!D.maliyet) return '<span class="w">Maliyet dosyası yüklenmedi.</span>';
+  if (!r.katman.length) return '<span class="w">Bu ürün için stokta FIFO katmanı yok (stok 0 veya maliyet kaydı yok).</span>';
+  const kul = {}; r.birimler.forEach(l => { if (l) kul[l.ust] = (kul[l.ust] || 0) + 1; });
+  return `<div class="mut" style="margin-bottom:4px">Stoktaki ${r.S} adedin FIFO katmanları (en eski solda) — renkli olanlar bu satışta kullanılan birimler:</div><div class="lots">` +
+    r.katman.map(l => `<div class="lot ${kul[l.ust] ? 'use' : ''}" title="${esc(l.kimden)} · ${esc(l.irs)}"><b>${l.eldeki} ad</b> × ${TL(l.maliyet)} ₺ <span class="mut">${l.tarih}${kul[l.ust] ? ' · satışta ' + kul[l.ust] : ''}</span></div>`).join('') + '</div>' +
+    `<div class="mut" style="margin-top:4px">Stok toplam FIFO değeri: <b>${TL(r.katman.reduce((t, l) => t + l.eldeki * l.maliyet, 0))} ₺</b>${r.u.depolar.length ? ' · Depolar: ' + r.u.depolar.map(d => esc(String(d.ad).trim()) + ' ' + d.adet).join(', ') : ''}${r.u.bekleyen ? ' · Bekleyen: ' + r.u.bekleyen : ''}</div>`;
+}
+function tablo(id, rows, tip, A) {
+  const t = $(id);
+  if (!rows.length && !ST.satirlar.some(s => s.tip === tip && !DB.urun(s.kod))) { t.innerHTML = `<tr><td class="empty">${tip === 'paket' ? 'Paket ürünü ekleyin.' : 'Hediye ürünü seçin (veya aşağıdaki öneri listesinden ekleyin).'}</td></tr>`; return; }
+  const P = tip === 'paket';
+  let h = `<thead><tr><th></th><th class="l">Kod</th><th class="l">Açıklama</th><th>Adet</th><th>Stok</th><th>HAVALE</th><th>TEK ÇEKİM</th><th>TAKSİT</th>${P ? `<th>Birim satış fiyatı<div class="mut" style="font-weight:400">elle değiştirilebilir</div></th><th>Satış${A.paketFiyat ? ' (paket payı)' : ''}</th>` : '<th>Havaleyle satsaydık</th><th>Fatura bedeli</th>'}<th>FIFO maliyet</th><th>Toptan maliyet</th><th>BİP (+)</th><th>Satınalma primi (+)</th>${P ? '<th>Kâr (FIFO)<div class="mut" style="font-weight:400">giderler hariç</div></th><th>Kâr (Toptan)<div class="mut" style="font-weight:400">giderler hariç</div></th>' : ''}<th></th></tr></thead><tbody>`;
+  const ft = { s: 0, f: 0, t: 0, b: 0, k: 0, p: 0, d: 0, sa: 0, sp: 0, nf: 0, nt: 0 };
+  rows.forEach(r => {
+    const i = ST.satirlar.findIndex(s => s.kod === r.kod && s.tip === r.tip);
+    const u = r.u, key = r.tip + r.kod, ac = ST.acik[key];
+    ft.s += r.satis; ft.f += r.fifoMal || 0; ft.t += r.topMal || 0; ft.d += r.normalDeger; ft.b += r.bipTL; ft.k += r.hakTL; ft.p += r.poTL || 0; ft.sa += r.satinalmaTL; ft.sp += r.satisPrimTL; ft.nf += r.netFifo; ft.nt += r.netTop;
+    const v = (x, c) => x ? `<span class="${c}">${TL(x)}</span>` : '<span class="mut">—</span>';
+    const nk = x => `<td class="${x < 0 ? 'neg' : 'pos'}"><b>${TL(x)}</b></td>`;
+    h += `<tr class="${P ? '' : 'gift'}"><td><span class="tg" data-ac="${key}">${ac ? '▾' : '▸'}</span></td>
+      <td class="l"><b>${esc(u.kod)}</b>${u.primHaric ? '<span class="pill">prim hariç</span>' : ''}${u.phase ? '<span class="pill r" title="PhaseOut ürünle paket yapılamaz">PhaseOut</span>' : ''}</td>
+      <td class="desc">${esc(u.acik)}${u.not ? `<div class="mut">${esc(u.not)}</div>` : ''}</td>
+      <td><input type="number" min="1" value="${r.adet}" data-i="${i}" data-k="adet" style="width:55px"></td>
+      <td>${r.S}${r.S < r.adet ? '<span class="pill r">yetersiz</span>' : ''}</td>
+      <td>${TL(u.havale)}</td><td>${TL(u.tek)}</td><td>${TL(u.taksit)}</td>
+      ${P ? `<td><input type="number" data-i="${i}" data-k="fiyat" value="${r.elle ? r.birimFiyat : ''}" placeholder="${Math.round(r.listeBirim)}" style="width:100px;${r.elle ? 'border-color:var(--warn);background:var(--warnbg)' : ''}">${r.elle ? `<div class="mut">liste ${TL(r.listeBirim)}</div>` : ''}</td>` : ''}
+      <td><b>${TL(P ? r.satis : r.normalDeger)}</b>${r.hediyeDusuldu ? `<div class="mut">hediye ${r.hediyeDusuldu.toLocaleString('tr-TR')} ₺ düşüldü</div>` : ''}</td>${P ? '' : `<td>${r.satis.toLocaleString('tr-TR')} ₺</td>`}
+      <td>${TL(r.fifoMal)}${r.fifoEksik ? ` <span class="w" title="${r.fifoEksik} birim için FIFO katmanı yok, toptandan hesaplandı">⚠${r.fifoEksik}</span>` : ''}${r.adet > 1 && r.fifoMal ? `<div class="mut">birim ort. ${TL(r.fifoMal / r.adet)}</div>` : ''}</td>
+      <td>${r.toptanYok ? `<span class="w" title="Toptan fiyat yok (${esc(u.toptanRaw)}), FIFO kullanıldı">⚠ ${TL(r.topMal)}</span>` : TL(r.topMal)}</td>
+      <td>${v(r.bipTL, 'pos')}</td><td>${r.primDahil ? v(r.satinalmaTL, 'pos') : '<span class="mut">prim hariç</span>'}</td>
+      ${P ? `${nk(r.netFifo)}${nk(r.netTop)}` : ''}
+      <td><button class="x" data-del="${i}" title="Kaldır">✕</button></td></tr>`;
+    if (ac) h += `<tr class="det"><td></td><td colspan="${P ? 16 : 14}">${lotHtml(r)}</td></tr>`;
+  });
+  const hg = SON?.R?.hediyeGelir || 0;
+  h += `</tbody><tfoot><tr><td></td><td class="l" colspan="${P ? 7 : 7}">Toplam</td>${P ? `<td><label class="f" style="align-items:flex-end;color:var(--acc2)">Bundle hakedişi (₺, +)<input type="number" data-g="bundleHak" value="${ST.ayar?.bundleHak || 0}" step="500" style="width:100px;border-color:var(--acc)"></label></td>` : ''}<td>${TL(P ? ft.s + hg : ft.d)}${P && hg ? `<div class="mut" style="font-weight:400">hediye ${hg.toLocaleString('tr-TR')} ₺ dahil</div>` : ''}</td>${P ? '' : `<td>${TL(ft.s)}</td>`}<td>${TL(ft.f)}</td><td>${TL(ft.t)}</td><td>${TL(ft.b)}</td><td>${TL(ft.sa)}</td>${P ? `<td class="${ft.nf < 0 ? 'neg' : 'pos'}">${TL(ft.nf)}</td><td class="${ft.nt < 0 ? 'neg' : 'pos'}">${TL(ft.nt)}</td>` : ''}<td></td></tr></tfoot>`;
+  t.innerHTML = h;
+}
+// Toptandan dönüş: hiçbir gelir/gider katılmadan, paket satış fiyatı ÷ paket ürünlerinin toptan maliyeti − 1 (negatif = toptanın altında)
+function donus(R) {
+  const tm = R.toptan.paketMal;
+  return { donus: tm > 0 ? (R.gelir / tm - 1) * 100 : 0, tm };
+}
+function kart(ad, b, R) {
+  const v = b.uygun === null ? '<div class="verd na">Hediye seçilmedi</div>'
+    : b.uygun ? `<div class="verd ok">✅ HEDİYE EDİLEBİLİR</div>` : `<div class="verd no">❌ HEDİYE EDİLEMEZ <div style="font-size:11px;font-weight:500">${TL(b.hedef - b.net)} ₺ eksik</div></div>`;
+  const n = x => `<span class="${x < 0 ? 'neg' : ''}">${TL(x)} ₺</span>`;
+  return `<div class="rc"><h3>${ad} maliyetine göre <span class="${b.marj < 0 ? 'neg' : 'pos'}">%${b.marj.toFixed(1)}</span></h3><table>
+    <tr><td class="l">Liste toplamı (${TIP_AD[SON.A.fiyatTipi]})</td><td>${n(R.listeToplam)}</td></tr>
+    ${R.paketFiyat ? `<tr><td class="l"><b>Paket satış fiyatı</b> <span class="mut">(listeye göre ${TL(R.paketFiyat - R.listeToplam)} ₺ · %${R.listeToplam ? ((R.paketFiyat / R.listeToplam - 1) * 100).toFixed(1) : 0})</span></td><td><b>${n(R.paketFiyat)}</b></td></tr>`
+      : R.satirToplam !== R.listeToplam ? `<tr><td class="l">Elle girilen fiyatlarla satış</td><td>${n(R.satirToplam)}</td></tr>` : ''}
+    ${R.bundleInd || R.ekInd ? `<tr><td class="l">Müşteri indirimleri</td><td>${n(-(R.bundleInd + R.ekInd))}</td></tr>` : ''}
+    ${R.hediyeGelir ? `<tr><td class="l">Hediye fatura bedeli <span class="mut">${R.paketFiyat ? '(paket fiyatının içinden)' : ''}</span></td><td>${R.hediyeGelir.toLocaleString('tr-TR')} ₺</td></tr>` : ''}
+    <tr><td class="l">Net satış</td><td>${n(R.gelir)}</td></tr>
+    <tr><td class="l">Paket maliyeti</td><td>${n(-b.paketMal)}</td></tr>
+    <tr><td class="l">Brüt kâr</td><td>${n(b.brut)}</td></tr>
+    <tr><td class="l">Gelirler <span class="mut">(BİP ${TL(R.bipTop)} · bundle ${TL(R.bundleHak)} · satınalma primi ${TL(R.satinalma)})</span></td><td>${n(R.girdi)}</td></tr>
+    <tr><td class="l">Giderler <span class="mut">(ürün başı prim ${TL(R.listePrim)} · satış primi ${TL(R.satisPrim)} · banka ${TL(R.posKom)}${R.digerGider ? ' · diğer ' + TL(R.digerGider) : ''})</span></td><td>${n(-R.gider)}</td></tr>
+    <tr><td class="l">Hediye maliyeti</td><td>${n(-b.hediyeMal)}</td></tr>
+    <tr class="big"><td class="l">NET KÂR <span class="mut" style="font-weight:400;font-size:11px">(hediye düşülmüş)</span></td><td>${n(b.net)}</td></tr>
+    ${ad === 'Toptan' ? (() => { const d = donus(R); return `
+    <tr style="background:#fff6e0"><td class="l"><b>Toptandan dönüş</b> <span class="mut">(satış ${TL(R.gelir)} ÷ toptan maliyet ${TL(d.tm)} − 1)</span></td><td><b>${d.donus < 0 ? '−' : ''}%${Math.abs(d.donus).toFixed(1).replace('.', ',')}</b></td></tr>`; })() : ''}
+    ${b.hedef ? `<tr><td class="l">Hedef kâr</td><td>${TL(b.hedef)} ₺</td></tr>` : ''}
+  </table>${v}</div>`;
+}
+function sonuc(R, A) {
+  if (!R.satirlar.some(r => r.tip === 'paket' && !r.yok)) { $('res').innerHTML = '<div class="empty">Paket ürünü ekleyince sonuç burada görünecek.</div>'; return; }
+  $('res').innerHTML = kart('FIFO', R.fifo, R) + kart('Toptan', R.toptan, R);
+}
+function oneriler(A, R) {
+  const t = $('tS');
+  if (!R.satirlar.some(r => r.tip === 'paket' && !r.yok)) { t.innerHTML = '<tr><td class="empty">Önce paket ürünlerini ekleyin.</td></tr>'; $('sInfo').textContent = ''; return; }
+  const baz = $('sBaz').value, yerine = $('sMod').value === 'yerine';
+  const temel = yerine ? ST.satirlar.filter(s => s.tip !== 'hediye') : ST.satirlar;
+  const R0 = PK.hesapla(DB, temel, A);
+  const g = $('sGrup').value, q = trl($('sQ').value.trim());
+  const out = [];
+  for (const kod of DB.tum()) {
+    const u = DB.urun(kod); if (!u || u.toplam <= 0 || !u.havale) continue;
+    if (g && u.grup !== g) continue;
+    if (q && !trl(u.kod + ' ' + u.acik).includes(q)) continue;
+    const RR = PK.hesapla(DB, [...temel, { kod, adet: 1, tip: 'hediye' }], A), r = RR.satirlar.at(-1);
+    if (r.fifoMal == null || r.fifoEksik) continue;
+    if (RR[baz].net >= 0) out.push({ u, f: r.fifoMal, t: r.topMal, S: r.S, nf: RR.fifo.net, mf: RR.fifo.marj, nt: RR.toptan.net, mt: RR.toptan.marj });
+  }
+  out.sort((a, b) => b.u.havale - a.u.havale);
+  const k0 = R0[baz].net;
+  $('sInfo').innerHTML = (yerine ? 'Hediyesiz' : 'Mevcut hediyelerle') + ` net kâr (${baz.toUpperCase()}): <b class="${k0 < 0 ? 'neg' : 'pos'}">${TL(k0)} ₺</b> · ${out.length} ürün uygun`;
+  const p = (n, m) => `<td class="${n < 0 ? 'neg' : 'pos'}">${TL(n)}</td><td class="${m < 0 ? 'neg' : 'pos'}">%${m.toFixed(1)}</td>`;
+  t.innerHTML = out.length ? `<thead><tr><th class="l">Kod</th><th class="l">Açıklama</th><th>Stok</th><th>Havale fiyatı</th><th>FIFO maliyet</th><th>Toptan maliyet</th><th>Hediye sonrası<br>FIFO kâr</th><th>FIFO<br>kâr %</th><th>Hediye sonrası<br>toptan kâr</th><th>Toptan<br>kâr %</th><th></th></tr></thead><tbody>` +
+    out.slice(0, 150).map(x => `<tr><td class="l"><b>${esc(x.u.kod)}</b></td><td class="desc" style="min-width:180px;max-width:300px">${esc(x.u.acik)}<div class="mut">${esc(x.u.grup)}</div></td><td>${x.S}</td><td><b>${TL(x.u.havale)}</b></td><td>${TL(x.f)}</td><td>${TL(x.t)}</td>${p(x.nf, x.mf)}${p(x.nt, x.mt)}<td><button class="ghost" data-hed="${esc(x.u.kod)}">${yerine ? 'Hediye yap' : '+ Ekle'}</button></td></tr>`).join('') + '</tbody>'
+    : `<tr><td class="empty">${k0 <= 0 ? 'Bu pakette hediye için kâr payı yok. Bundle hakedişi, paket fiyatı veya kâr şartını kontrol edin.' : 'Şarta uyan stoklu ürün bulunamadı.'}</td></tr>`;
+}
+
+// ---------- özet ----------
+// Excel'e yapıştırınca sütunlara dağılsın diye sekmeyle ayrılmış (TSV) çıktı; tutarlar sayı olarak (binlik ayraçsız)
+function ozet() {
+  if (!SON) return '';
+  const { R } = SON; const L = [];
+  const N = x => String(Math.round(x || 0));
+  const Y = x => (x < 0 ? '-%' : '%') + Math.abs(x).toFixed(1).replace('.', ',');
+  const satir = (...h) => L.push(h.join('\t'));
+  const P = R.satirlar.filter(r => r.tip === 'paket' && !r.yok), G = R.satirlar.filter(r => r.tip === 'hediye' && !r.yok);
+  satir('Kod', 'Açıklama', 'Adet', 'Fiyat');
+  P.forEach(r => satir(r.kod, r.u.acik, r.adet, N(r.satis)));
+  if (G.length) {
+    satir('HEDİYE', '', '', '');
+    G.forEach(r => satir(r.kod, r.u.acik, r.adet, N(r.satis)));
+  }
+  satir('Satış fiyatı', '', '', N(R.gelir));
+  satir('');
+  const d = (et, v) => satir('', et, '', v); // etiket B'de, tutar D'de (tek değer sütunu)
+  d('', 'FIFO');
+  d('FIFO Maliyet Toplamı', N(R.fifo.paketMal));
+  d('Net kâr', N(R.fifo.net));
+  d('Kâr %', Y(R.fifo.marj));
+  satir('');
+  d('', 'Toptan');
+  d('TOPTAN Maliyet Toplamı', N(R.toptan.paketMal));
+  d('Net kâr', N(R.toptan.net));
+  d('Toptandan Dönüş Oranı', Y(donus(R).donus));
+  satir('');
+  d('GELİRLER', 'Tutar');
+  d('BİP', N(R.bipTop));
+  d('Bundle hakedişi', N(R.bundleHak));
+  d('Satınalma primi', N(R.satinalma));
+  satir('');
+  d('GİDERLER', 'Tutar');
+  if (G.length) d('Hediye maliyeti', N(R.fifo.hediyeMal));
+  d('Ürün başı primi', N(R.listePrim));
+  d('Personel satış primi', N(R.satisPrim));
+  d('Banka komisyonu' + ($('posBilgi').textContent ? ' (' + $('posBilgi').textContent + ')' : ''), N(R.posKom));
+  d('Diğer giderler' + ($('digerAciklama').value.trim() ? ' (' + $('digerAciklama').value.trim() + ')' : ''), N(R.digerGider));
+  return L.join('\n');
+}
+
+// ---------- olaylar ----------
+arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
+const AYAR_ID = ['fiyatTipi', 'stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
+[...AYAR_ID, 'sBaz', 'sGrup', 'sMod', 'pSay'].forEach(id => $(id).addEventListener('change', () => {
+  if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
+$('sQ').addEventListener('input', () => render());
+if (ST.ayar) Object.entries(ST.ayar).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.dataset.g) { ST.ayar = { ...(ST.ayar || {}), [el.dataset.g]: el.value }; kaydet(); render(); return; }
+  if (el.dataset.i !== undefined && el.dataset.k) { const s = ST.satirlar[+el.dataset.i]; if (!s) return; s[el.dataset.k] = el.dataset.k === 'adet' ? Math.max(1, +el.value || 1) : el.dataset.k === 'fiyat' ? (el.value === '' ? null : +el.value) : el.checked; kaydet(); render(); }
+});
 document.addEventListener('click', e => {
-  if (e.target.dataset.s === undefined) return;
-  const i = +e.target.dataset.s; SEPET.splice(i, 1);
-  if (HEDIYE === i) HEDIYE = null; else if (HEDIYE > i) HEDIYE--;
-  ciz();
+  const el = e.target;
+  if (el.dataset.del !== undefined) { ST.satirlar.splice(+el.dataset.del, 1); kaydet(); render(); }
+  if (el.dataset.ac) { ST.acik[el.dataset.ac] = !ST.acik[el.dataset.ac]; kaydet(); render(); }
+  if (el.dataset.hed) { if ($('sMod').value === 'yerine') ST.satirlar = ST.satirlar.filter(s => s.tip !== 'hediye'); ekle(el.dataset.hed, 1, 'hediye'); }
 });
-['fiyat', 'bundle'].forEach(id => $(id).addEventListener('input', hesapla));
-['banka', 'taksit'].forEach(id => $(id).addEventListener('change', hesapla));
+$('topluBtn').onclick = () => $('toplu').classList.toggle('hide');
+$('topluEkle').onclick = () => {
+  if (!DB) return; const bulunamayan = []; let n = 0;
+  $('topluTxt').value.split(/\n|,|;/).map(s => s.trim()).filter(Boolean).forEach(l => {
+    const [k, a] = l.split(/\s+/); if (ekle(k, Math.max(1, parseInt(a) || 1), 'paket')) n++; else bulunamayan.push(k);
+  });
+  $('topluMsg').textContent = `${n} ürün eklendi` + (bulunamayan.length ? ` · bulunamayan: ${bulunamayan.join(', ')}` : '');
+};
+$('temizle').onclick = () => { if (confirm('Paket ve hediye listesi temizlensin mi?')) { ST.satirlar = []; ST.bundle = {}; kaydet(); render(); } };
+$('kopyala').onclick = async () => { const t = ozet(); try { await navigator.clipboard.writeText(t); $('kopyala').textContent = '✔ Kopyalandı'; setTimeout(() => $('kopyala').textContent = '📋 Özeti kopyala', 1500); } catch (e) { prompt('Özet:', t); } };
 
-function sonuc(cls, txt) { const s = $('sonuc'); s.className = cls; s.textContent = txt; }
-function hesapla() {
-  if (!DB) return sonuc('na', 'Veriler yükleniyor…');
-  if (!SEPET.length) return sonuc('na', 'Ürünleri ekleyin ve paket fiyatını yazın.');
-  const fiyat = +$('fiyat').value || 0;
-  if (!fiyat) return sonuc('na', 'Paket satış fiyatını yazın.');
-  const pos = posOran(); if (pos.yok) return sonuc('na', 'Bu banka için seçilen taksit sayısı yok.');
-  if (!SEPET.some((k, i) => i !== HEDIYE)) return sonuc('na', 'Pakette hediye dışında en az bir ürün olmalı.');
-  const R = PK.hesapla(DB, SEPET.map((kod, i) => ({ kod, adet: 1, tip: i === HEDIYE ? 'hediye' : 'paket' })),
-    { ...AYAR, paketFiyat: fiyat, posOran: pos.oran, bundleSecim: [{ hakedis: +$('bundle').value || 0, indirim: 0, hak: true }] });
-  const ok = R.fifo.marj >= AYAR.esikYuzde;
-  sonuc(ok ? 'ok' : 'no', HEDIYE === null ? (ok ? '✅ BU FİYATA PAKET YAPILABİLİR' : '❌ BU FİYATA PAKET YAPILAMAZ') : (ok ? '✅ HEDİYE EDİLEBİLİR' : '❌ HEDİYE EDİLEMEZ'));
+// ---------- giriş (oturum tutulmaz: sayfa her açıldığında tekrar sorar) ----------
+const GIRIS_HASH = 'c7b54b38924840467e62dd159f8e2ee6eb7dfed535c2d0bcadb81abf3c60eb70';
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t.normalize('NFC')));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 }
-
-// otomatik giriş (24 saat)
-{ const z = +localStorage.getItem('pkGirisZamani') || 0, k = localStorage.getItem('pkGirisKullanici');
-  if (k && Date.now() - z < SURE) girisAc(k); else $('gKul').focus(); }
-ciz();
+$('girisForm').onsubmit = async e => {
+  e.preventDefault();
+  const h = await sha256('gokmen-paket|' + $('gKul').value.trim().toLocaleLowerCase('tr-TR') + '|' + $('gSif').value);
+  if (h !== GIRIS_HASH) { $('gHata').textContent = 'Kullanıcı adı veya şifre hatalı'; $('gSif').value = ''; return; }
+  $('giris').remove(); document.body.classList.remove('kilit');
+  render(); repodanYukle();
+};
+$('gKul').focus();
 </script>
 </body>
 </html>
