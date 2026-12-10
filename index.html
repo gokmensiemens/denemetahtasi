@@ -341,6 +341,19 @@ const PK = (() => {
     return { bankalar, oranlar, ekstra };
   }
 
+
+  // ---------- aynı türden birden fazla dosya varsa adındaki tarihe göre en yenisi ----------
+  const AYLAR = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
+  function adTarihi(ad) {
+    const x = up(ad);
+    let m = x.match(/(\d{1,2})[._ -](\d{1,2})[._ -](\d{2,4})/);
+    if (m) { const y = +m[3] < 100 ? 2000 + +m[3] : +m[3]; return y * 10000 + +m[2] * 100 + +m[1]; }
+    m = x.match(/(?:(\d{1,2})[_ ])?([A-ZÇĞİÖŞÜ]+)[_ ](\d{4})/);
+    if (m) { const ay = AYLAR.indexOf(m[2]); if (ay >= 0) return +m[3] * 10000 + (ay + 1) * 100 + (+m[1] || 0); }
+    return 0;
+  }
+  function enYeni(adlar) { return [...adlar].sort((a, b) => adTarihi(b) - adTarihi(a) || b.localeCompare(a))[0] || null; }
+
   // ---------- HESAP ----------
   // satirlar: [{kod, adet, tip:'paket'|'hediye', bip:bool, hak:bool}]
   // ayar: {fiyatTipi:'havale'|'tek'|'taksit', stokBaz:'toplam'|'horoz', hedefTL, hedefYuzde, bundleSecim:[{hak:bool, ind:bool, id}], ekIndirim}
@@ -441,7 +454,7 @@ const PK = (() => {
     };
   }
 
-  return { parseFiyat, parseToptan, parseKomisyon, parseStok, parseMaliyet, hesapla, db, norm, lotAt, stokKatmanlari };
+  return { parseFiyat, parseToptan, parseKomisyon, adTarihi, enYeni, parseStok, parseMaliyet, hesapla, db, norm, lotAt, stokKatmanlari };
 })();
 
 
@@ -478,9 +491,12 @@ function dosyaTuru(ad) {
   if (x.includes('STOK')) return 'stok';
   return x.endsWith('.XLSX') ? 'fiyat' : null;
 }
+// Dosya listesi: GitHub Pages her yüklemede dosyalar.json'ı yeniden üretir (workflow gerekmez).
+// O yoksa GitHub API (saatte 60 istek sınırı var), o da yoksa manifest.json.
 let REPO_LISTE = null;
 async function repoListesi() {
   if (REPO_LISTE) return REPO_LISTE;
+  try { const r = await fetch('./dosyalar.json?_=' + Date.now()); if (r.ok) return (REPO_LISTE = await r.json()); } catch (e) {}
   const owner = location.hostname.split('.')[0], repo = location.pathname.split('/').filter(Boolean)[0];
   const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/?_=${Date.now()}`);
   if (!r.ok) throw new Error('repo listelenemedi');
@@ -493,23 +509,17 @@ async function dosyaOku(ad) {
 }
 async function repodanYukle() {
   const AD = { fiyat: 'Fiyat', maliyet: 'Maliyet', stok: 'Horoz stok', komisyon: 'Komisyon' }; // toptan fiyatları fiyat dosyasının TOPTAN sütunundan
-  let M = {};
-  try { const r = await fetch('./manifest.json?_=' + Date.now()); if (r.ok) M = await r.json(); } catch (e) {}
+  let liste = null, M = {};
+  try { liste = await repoListesi(); } catch (e) {}
+  if (!liste) { try { const r = await fetch('./manifest.json?_=' + Date.now()); if (r.ok) M = await r.json(); } catch (e) {} }
   await Promise.all(Object.keys(AD).map(async t => {
-    try {
-      if (!M[t]) throw new Error('manifest\'te yok');
-      yukle(t, await dosyaOku(M[t])); META[t] = { ad: M[t] };
-    } catch (e) {
-      try {
-        const aday = (await repoListesi()).filter(n => dosyaTuru(n) === t).sort().reverse();
-        if (!aday.length) { META[t] = M[t] ? { ad: M[t], hata: true } : null; return; }
-        yukle(t, await dosyaOku(aday[0])); META[t] = { ad: aday[0], oto: true };
-      } catch (e2) { META[t] = M[t] ? { ad: M[t], hata: true } : null; }
-    }
+    const ad = liste ? PK.enYeni(liste.filter(n => dosyaTuru(n) === t)) : M[t];
+    if (!ad) { META[t] = null; return; }
+    try { yukle(t, await dosyaOku(ad)); META[t] = { ad }; } catch (e) { META[t] = { ad, hata: true }; }
   }));
   $('durum').innerHTML = Object.entries(AD).map(([t, ad]) => META[t]?.ad
-    ? `<span title="${META[t].hata ? 'Dosya okunamadı' : META[t].oto ? 'manifest.json eski; repodan otomatik bulundu' : ''}">${META[t].hata ? '⚠' : '✔'} ${ad}: ${esc(META[t].ad)}${META[t].oto ? ' (oto)' : ''}</span>` : `<span>○ ${ad}: yok</span>`).join(' &nbsp;·&nbsp; ')
-    + (M.guncelleme && !Object.values(META).some(m => m?.oto) ? ` &nbsp;·&nbsp; güncelleme ${esc(M.guncelleme)}` : '');
+    ? `<span title="${META[t].hata ? 'Dosya okunamadı' : ''}">${META[t].hata ? '⚠' : '✔'} ${ad}: ${esc(META[t].ad)}</span>` : `<span>○ ${ad}: yok</span>`).join(' &nbsp;·&nbsp; ')
+    + (liste ? '' : ' &nbsp;·&nbsp; <span title="dosyalar.json okunamadı">⚠ dosya listesi yok, manifest.json kullanıldı</span>');
   hazirla();
 }
 // ---------- banka komisyonu ----------
