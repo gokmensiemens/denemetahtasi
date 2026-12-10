@@ -361,7 +361,8 @@ const PK = (() => {
 </script>
 <script>
 // Personel ekranı: maliyet / kâr / toptan gösterilmez; sadece paketin hediyeyle onaylanıp onaylanmadığı.
-const AYAR = { esikYuzde: 6, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'toplam' };
+// Onay eşiği (FIFO net kâr / satış): hediyeli paket %6, hediyesiz paket %15. FIFO sadece Horoz stoğu üzerinden.
+const AYAR = { esikHediyeli: 6, esikHediyesiz: 15, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
 const BASE = '../';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -408,10 +409,11 @@ async function baslat() {
     try { const r = await fetch(BASE + 'dosyalar.json?_=' + Date.now()); if (r.ok) liste = await r.json(); } catch (e) {}
     if (!liste) { try { M = await (await fetch(BASE + 'manifest.json?_=' + Date.now())).json(); } catch (e) {} }
     const bul = async t => { const ad = liste ? PK.enYeni(liste.filter(n => turu(n) === t)) : M[t]; return ad ? wbOku(ad) : null; };
-    const [f, m, k] = await Promise.all([bul('fiyat'), bul('maliyet'), bul('komisyon')]);
+    const [f, m, k, st] = await Promise.all([bul('fiyat'), bul('maliyet'), bul('komisyon'), bul('stok')]);
+    if (!st) throw new Error('Horoz stok dosyası bulunamadı');
     if (!f || !m) throw new Error('Fiyat veya maliyet dosyası bulunamadı');
     FIYAT = PK.parseFiyat(XLSX, f);
-    DB = PK.db(FIYAT, null, null, PK.parseMaliyet(XLSX, m));
+    DB = PK.db(FIYAT, null, PK.parseStok(XLSX, st), PK.parseMaliyet(XLSX, m));
     KOM = k ? PK.parseKomisyon(XLSX, k) : null;
     $('durum').textContent = '✔ Hazır';
     bankaDoldur(); ciz();
@@ -504,7 +506,7 @@ function hesapla() {
   if (!SEPET.some((k, i) => i !== HEDIYE)) return sonuc('na', 'Pakette hediye dışında en az bir ürün olmalı.');
   const R = PK.hesapla(DB, SEPET.map((kod, i) => ({ kod, adet: 1, tip: i === HEDIYE ? 'hediye' : 'paket' })),
     { ...AYAR, paketFiyat: fiyat, posOran: pos.oran, bundleSecim: [{ hakedis: +$('bundle').value || 0, indirim: 0, hak: true }] });
-  const ok = R.fifo.marj >= AYAR.esikYuzde;
+  const ok = R.fifo.marj >= (HEDIYE === null ? AYAR.esikHediyesiz : AYAR.esikHediyeli);
   sonuc(ok ? 'ok' : 'no', HEDIYE === null ? (ok ? '✅ BU FİYATA PAKET YAPILABİLİR' : '❌ BU FİYATA PAKET YAPILAMAZ') : (ok ? '✅ HEDİYE EDİLEBİLİR' : '❌ HEDİYE EDİLEMEZ'));
 }
 
