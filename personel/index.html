@@ -86,6 +86,7 @@ body.kilit header,body.kilit main{display:none}
 <script>
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
+// ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 const PK = (() => {
   const norm = s => String(s ?? '').trim().toUpperCase();
   const num = v => {
@@ -213,16 +214,25 @@ const PK = (() => {
   function parseKomisyon(XLSX, wb) {
     const bankalar = [], oranlar = {}, ekstra = [];
     const tk = v => { const t = up(v).trim(); if (/TEK ÇEKİM/.test(t)) return 1; const m = t.match(/(\d+)\s*TAKSİT/); return m ? +m[1] : null; };
-    const ad = (wb.SheetNames.find(n => /GENEL/i.test(n))) || wb.SheetNames[0];
-    const R = rows(XLSX, wb.Sheets[ad]);
-    for (let r = 0; r < R.length && !bankalar.length; r++) {
-      if (tk(R[r + 1]?.[0]) !== 1) continue;
-      R[r].forEach((h, c) => { if (c > 0 && String(h).trim()) { const b = String(h).trim(); bankalar.push(b); oranlar[b] = {}; } });
-      for (let rr = r + 1; rr < R.length; rr++) {
-        const n = tk(R[rr][0]); if (!n) break;
-        R[r].forEach((h, c) => { const b = String(h).trim(); const v = num(R[rr][c]); if (c > 0 && b && v !== null) oranlar[b][n] = v; });
-      }
-    }
+    // Matris düzeni (her sayfada, her konumda): "KK TEK ÇEKİM" hücresinin üst satırında, sağa doğru banka adları;
+    // altında "KK n TAKSİT" satırları. İlk bulunan oran geçerli; 1'den büyük değerler (komisyonlu fiyat tabloları) alınmaz.
+    wb.SheetNames.forEach(n => {
+      const R = rows(XLSX, wb.Sheets[n]);
+      R.forEach((row, r) => row.forEach((v, c) => {
+        if (tk(v) !== 1 || r === 0) return;
+        const H = R[r - 1] || [], bs = [];
+        for (let cc = c + 1; cc < H.length && String(H[cc]).trim(); cc++) bs.push([cc, String(H[cc]).replace(/\s+/g, ' ').trim()]);
+        if (!bs.length) return;
+        for (let rr = r; rr < R.length; rr++) {
+          const t = tk((R[rr] || [])[c]); if (!t) break;
+          bs.forEach(([cc, b]) => {
+            const o = num(R[rr][cc]); if (o === null || o > 1) return;
+            if (!oranlar[b]) { oranlar[b] = {}; bankalar.push(b); }
+            if (oranlar[b][t] === undefined) oranlar[b][t] = o;
+          });
+        }
+      }));
+    });
     // "GARANTİ BSH 5 TAKSİT | %5" gibi satır içi etiketler (KK ile başlamayan): banka adı etiketin başı
     wb.SheetNames.forEach(n => rows(XLSX, wb.Sheets[n]).forEach(row => row.forEach((v, c) => {
       const t = up(v).replace(/\s+/g, ' ').trim(); if (/^KK\b/.test(t)) return;
@@ -422,7 +432,7 @@ async function baslat() {
 function bankaDoldur() {
   if (!KOM) return;
   const g = (ad, re) => { const b = KOM.bankalar.filter(x => re.test(x)); return b.length ? `<optgroup label="${ad}">${b.map(x => `<option>${esc(x)}</option>`).join('')}</optgroup>` : ''; };
-  $('banka').innerHTML = '<option value="">Havale / nakit</option>' + g('Siemens', /SİEMENS/i) + g('BSH', /BSH/i) + g('Samsung', /SAMSUNG/i)
+  $('banka').innerHTML = '<option value="">Havale / nakit</option>' + g('Siemens', /SİEMENS/i) + g('BSH', /BSH/i) + g('Samsung', /SAMSUNG/i) + g('Diğer', /^(?!.*(SİEMENS|BSH|SAMSUNG)).*/i)
     + (KOM.ekstra.length ? '<optgroup label="Kredi">' + KOM.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
   $('taksit').innerHTML = '<option value="1">Tek çekim</option>' + [2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n} taksit</option>`).join('');
 }
