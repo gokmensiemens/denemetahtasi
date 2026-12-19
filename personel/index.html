@@ -37,6 +37,7 @@ tr.smin td{background:#e6f6ec;color:#1a6b3a;font-size:14px}
 .form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
 .form label{display:flex;flex-direction:column;font-size:12px;font-weight:bold;color:#555;gap:4px}
 .form input,.form select{font-size:15px;padding:8px 10px;border:1px solid #bbb;border-radius:6px}
+.form select:disabled{background:#eee;color:#666}
 .form input{width:170px}
 #sonuc{margin-top:14px;padding:18px;border-radius:10px;font-size:22px;font-weight:bold;text-align:center}
 #sonuc.ok{background:#e6f6ec;color:#1a8f4c;border:3px solid #1a8f4c}
@@ -78,7 +79,7 @@ body.kilit header,body.kilit main{display:none}
       <label>Paket satış fiyatı (hediye dahil, ₺)<input type="number" id="fiyat" placeholder="örn. 225000"></label>
       <label>Bundle hakedişi (₺)<input type="number" id="bundle" placeholder="0"></label>
       <label>Banka<select id="banka"><option value="">Havale / nakit</option></select></label>
-      <label>Taksit<select id="taksit"><option value="1">Tek çekim</option></select></label>
+      <label>Taksit<select id="taksit" disabled><option value="1">Havale</option></select></label>
     </div>
     <div id="sonuc" class="na">Ürünleri ekleyin ve paket fiyatını yazın.</div>
   </section>
@@ -434,7 +435,16 @@ function bankaDoldur() {
   const g = (ad, re) => { const b = KOM.bankalar.filter(x => re.test(x)); return b.length ? `<optgroup label="${ad}">${b.map(x => `<option>${esc(x)}</option>`).join('')}</optgroup>` : ''; };
   $('banka').innerHTML = '<option value="">Havale / nakit</option>' + g('Siemens', /SİEMENS/i) + g('BSH', /BSH/i) + g('Samsung', /SAMSUNG/i) + g('Diğer', /^(?!.*(SİEMENS|BSH|SAMSUNG)).*/i)
     + (KOM.ekstra.length ? '<optgroup label="Kredi">' + KOM.ekstra.map((e, i) => `<option value="kredi:${i}">${esc(e.ad)}</option>`).join('') + '</optgroup>' : '');
-  $('taksit').innerHTML = '<option value="1">Tek çekim</option>' + [2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n} taksit</option>`).join('');
+  taksitDoldur();
+}
+// Havale seçiliyse taksit kutusunda sadece "Havale" görünür ve kilitlenir; banka seçilince taksitler gelir
+function taksitDoldur() {
+  const sel = $('taksit'), havale = !$('banka').value, onceki = sel.value;
+  if (havale) { sel.innerHTML = '<option value="1">Havale</option>'; sel.disabled = true; return; }
+  if (sel.disabled || sel.options.length < 2) {
+    sel.innerHTML = '<option value="1">Tek çekim</option>' + [2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}">${n} taksit</option>`).join('');
+    sel.disabled = false; sel.value = '1';
+  } else sel.value = onceki;
 }
 function posOran() {
   const b = $('banka').value, n = +$('taksit').value || 1; if (!KOM || !b) return { oran: 0 };
@@ -504,7 +514,8 @@ document.addEventListener('click', e => {
 });
 $('fiyat').addEventListener('input', hesapla);
 $('bundle').addEventListener('input', ciz);
-['banka', 'taksit'].forEach(id => $(id).addEventListener('change', hesapla));
+$('banka').addEventListener('change', () => { taksitDoldur(); hesapla(); });
+$('taksit').addEventListener('change', hesapla);
 
 function sonuc(cls, txt) { const s = $('sonuc'); s.className = cls; s.textContent = txt; }
 function hesapla() {
