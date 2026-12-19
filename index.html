@@ -370,20 +370,25 @@ const PK = (() => {
     const kullanilan = {}; const sonuc = [];
     satirlar.forEach(s => {
       const u = db.urun(s.kod); if (!u) { sonuc.push({ ...s, yok: true }); return; }
-      const S = ayar.stokBaz === 'horoz' ? u.horoz : u.toplam;
       const lots = db.lots(s.kod) || [];
       // ayar.oncekiTuketim: önceki paketlerin bu koddan tükettiği adet (projeksiyon için)
       const yerel = kullanilan[s.kod] || 0; kullanilan[s.kod] = yerel + s.adet;
       const bas = yerel + ((ayar.oncekiTuketim || {})[s.kod] || 0);
+      // Horoz bazında: Horoz stoğu yetmiyorsa ürün mağazadan/teşhirden satılır → toplam stok üzerinden FIFO
+      const magazadan = ayar.stokBaz === 'horoz' && u.horoz < bas + s.adet;
+      const S = ayar.stokBaz === 'horoz' && !magazadan ? u.horoz : u.toplam;
       const birimler = []; let fifoTop = 0, fifoEksik = 0;
       for (let i = 0; i < s.adet; i++) {
         const p = S - bas - i; const l = p > 0 ? lotAt(lots, p) : null;
         if (l) { fifoTop += l.maliyet; birimler.push(l); } else { fifoEksik++; birimler.push(null); }
       }
       const toptanB = u.toptan; const toptanTop = toptanB !== null ? toptanB * s.adet : null;
-      // eksik FIFO birimleri toptandan, toptan yoksa FIFO ortalamasından tamamlanır
+      // eksik FIFO birimleri: toptan → yoksa son alış maliyeti → yoksa eldeki FIFO ortalaması; hiçbiri yoksa maliyet bilinmiyor (null)
       const fifoOrt = birimler.filter(Boolean).length ? fifoTop / birimler.filter(Boolean).length : null;
-      const fifoMal = fifoEksik ? (toptanB !== null ? fifoTop + fifoEksik * toptanB : (fifoOrt !== null ? fifoTop + fifoEksik * fifoOrt : null)) : fifoTop;
+      const sonAlis = lots.length ? lots[0].maliyet : null; // lots en yeni alıştan eskiye sıralı
+      const yedek = toptanB !== null ? toptanB : sonAlis !== null ? sonAlis : fifoOrt;
+      const yedekKaynak = toptanB !== null ? 'toptan' : sonAlis !== null ? 'son alış' : fifoOrt !== null ? 'FIFO ort.' : null;
+      const fifoMal = fifoEksik ? (yedek !== null ? fifoTop + fifoEksik * yedek : null) : fifoTop;
       const topMal = toptanTop !== null ? toptanTop : fifoMal;
       const listeBirim = u[ayar.fiyatTipi] || 0;
       const elle = s.fiyat !== undefined && s.fiyat !== null && s.fiyat !== '';
@@ -396,7 +401,7 @@ const PK = (() => {
       // satınalma primi: PRİM HARİÇ yazmayan ürünlerde FIFO maliyetinin %x'i
       const primDahil = !String(u.primHaric || '').trim();
       const satinalmaTL = primDahil && fifoMal ? fifoMal * (ayar.satinalmaOran || 0) / 100 : 0;
-      sonuc.push({ ...s, u, S, birimler, fifoMal, fifoEksik, topMal, toptanYok: toptanB === null, listeBirim, birimFiyat, elle, satis, satisListe: listeBirim * (s.tip === 'paket' ? s.adet : 0),
+      sonuc.push({ ...s, u, S, magazadan, birimler, fifoMal, fifoEksik, yedekKaynak: fifoEksik ? yedekKaynak : null, maliyetYok: fifoMal === null, topMal, toptanYok: toptanB === null, listeBirim, birimFiyat, elle, satis, satisListe: listeBirim * (s.tip === 'paket' ? s.adet : 0),
         normalDeger: (u.havale || 0) * s.adet, bipTL, hakTL, poTL, primDahil, satinalmaTL, katman: stokKatmanlari(lots, S) });
     });
     const P = sonuc.filter(r => !r.yok && r.tip === 'paket'), G = sonuc.filter(r => !r.yok && r.tip === 'hediye');
@@ -677,11 +682,11 @@ function tablo(id, rows, tip, A) {
       <td class="l"><b>${esc(u.kod)}</b>${u.primHaric ? '<span class="pill">prim hariç</span>' : ''}${u.phase ? '<span class="pill r" title="PhaseOut ürünle paket yapılamaz">PhaseOut</span>' : ''}</td>
       <td class="desc">${esc(u.acik)}${u.not ? `<div class="mut">${esc(u.not)}</div>` : ''}</td>
       <td><input type="number" min="1" value="${r.adet}" data-i="${i}" data-k="adet" style="width:55px"></td>
-      <td>${r.S}${r.S < r.adet ? '<span class="pill r">yetersiz</span>' : ''}</td>
+      <td>${r.S}${r.magazadan ? '<span class="pill" title="Horoz stoğu yetmiyor; mağaza/teşhir stoğunun FIFO maliyeti kullanıldı">mağazadan</span>' : ''}${r.S < r.adet ? '<span class="pill r">yetersiz</span>' : ''}</td>
       <td>${TL(u.havale)}</td><td>${TL(u.tek)}</td><td>${TL(u.taksit)}</td>
       ${P ? `<td><input type="number" data-i="${i}" data-k="fiyat" value="${r.elle ? r.birimFiyat : ''}" placeholder="${Math.round(r.listeBirim)}" style="width:100px;${r.elle ? 'border-color:var(--warn);background:var(--warnbg)' : ''}">${r.elle ? `<div class="mut">liste ${TL(r.listeBirim)}</div>` : ''}</td>` : ''}
       <td><b>${TL(P ? r.satis : r.normalDeger)}</b>${r.hediyeDusuldu ? `<div class="mut">hediye ${r.hediyeDusuldu.toLocaleString('tr-TR')} ₺ düşüldü</div>` : ''}</td>${P ? '' : `<td>${r.satis.toLocaleString('tr-TR')} ₺</td>`}
-      <td>${TL(r.fifoMal)}${r.fifoEksik ? ` <span class="w" title="${r.fifoEksik} birim için FIFO katmanı yok, toptandan hesaplandı">⚠${r.fifoEksik}</span>` : ''}${r.adet > 1 && r.fifoMal ? `<div class="mut">birim ort. ${TL(r.fifoMal / r.adet)}</div>` : ''}</td>
+      <td>${TL(r.fifoMal)}${r.fifoEksik ? ` <span class="w" title="${r.fifoEksik} birim için FIFO katmanı yok, ${r.yedekKaynak || 'maliyet yok'} kullanıldı">⚠${r.fifoEksik}${r.yedekKaynak && r.yedekKaynak !== 'toptan' ? ' ' + r.yedekKaynak : ''}</span>` : ''}${r.adet > 1 && r.fifoMal ? `<div class="mut">birim ort. ${TL(r.fifoMal / r.adet)}</div>` : ''}</td>
       <td>${r.toptanYok ? `<span class="w" title="Toptan fiyat yok (${esc(u.toptanRaw)}), FIFO kullanıldı">⚠ ${TL(r.topMal)}</span>` : TL(r.topMal)}</td>
       <td>${v(r.bipTL, 'pos')}</td><td>${r.primDahil ? v(r.satinalmaTL, 'pos') : '<span class="mut">prim hariç</span>'}</td>
       ${P ? `${nk(r.netFifo)}${nk(r.netTop)}` : ''}
@@ -720,6 +725,8 @@ function kart(ad, b, R) {
   </table>${v}</div>`;
 }
 function sonuc(R, A) {
+  const yok = R.satirlar.filter(r => !r.yok && r.maliyetYok).map(r => r.kod);
+  if (yok.length) { $('res').innerHTML = `<div class="verd no">⚠ ${yok.map(esc).join(', ')} için maliyet bulunamadı (FIFO stoğu, toptan fiyatı ve alış kaydı yok) — hesap yapılamaz.</div>`; return; }
   if (!R.satirlar.some(r => r.tip === 'paket' && !r.yok)) { $('res').innerHTML = '<div class="empty">Paket ürünü ekleyince sonuç burada görünecek.</div>'; return; }
   $('res').innerHTML = kart('FIFO', R.fifo, R) + kart('Toptan', R.toptan, R);
 }
