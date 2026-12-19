@@ -379,8 +379,8 @@ const PK = (() => {
 </script>
 <script>
 // Personel ekranı: maliyet / kâr / toptan gösterilmez; sadece paketin hediyeyle onaylanıp onaylanmadığı.
-// Onay eşiği (FIFO net kâr / satış): hediyeli paket %6, hediyesiz paket %12. FIFO sadece Horoz stoğu üzerinden.
-const AYAR = { esikHediyeli: 6, esikHediyesiz: 12, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
+// Onay: hediyeli paket FIFO ≥ %6; hediyesiz paket satılabilir minimumun %1,5 altı veya üstü YA DA FIFO ≥ %12. FIFO Horoz stoğundan, yoksa mağaza stoğundan.
+const AYAR = { esikHediyeli: 6, esikHediyesiz: 12, minAltiYuzde: 1.5, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
 const BASE = '../';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -453,6 +453,14 @@ function taksitDoldur() {
     sel.disabled = false; sel.value = '1';
   } else sel.value = onceki;
 }
+// satılabilir minimum: fiyat kontrol sitesiyle aynı (liste − BİP/PhaseOut − bundle, ürünler yukarı yuvarlanır);
+// havale → HAVALE, tek çekim → TEK ÇEKİM, taksit → TAKSİT sütunu
+function satilabilirMin() {
+  const sut = !$('banka').value ? 'havale' : (+$('taksit').value || 1) === 1 ? 'tek' : 'taksit';
+  let top = 0, d = 0;
+  SEPET.forEach(kod => { const u = DB.urun(kod); top += Math.ceil(u[sut] || 0); d += Math.ceil(u.bip || 0) + Math.ceil(u.phase || 0); });
+  return top - d - (+$('bundle').value || 0);
+}
 function posOran() {
   const b = $('banka').value, n = +$('taksit').value || 1; if (!KOM || !b) return { oran: 0 };
   if (b.startsWith('kredi:')) return { oran: KOM.ekstra[+b.slice(6)].oran * 100 };
@@ -520,7 +528,7 @@ document.addEventListener('click', e => {
   ciz();
 });
 $('fiyat').addEventListener('input', hesapla);
-$('bundle').addEventListener('input', ciz);
+$('bundle').addEventListener('input', () => { ciz(); hesapla(); });
 $('banka').addEventListener('change', () => { taksitDoldur(); hesapla(); });
 $('taksit').addEventListener('change', hesapla);
 
@@ -536,7 +544,9 @@ function hesapla() {
     { ...AYAR, paketFiyat: fiyat, posOran: pos.oran, bundleSecim: [{ hakedis: +$('bundle').value || 0, indirim: 0, hak: true }] });
   const yok = R.satirlar.filter(r => r.maliyetYok).map(r => r.kod);
   if (yok.length) return sonuc('no', '⚠ ' + yok.join(', ') + ' için maliyet bulunamadı — karar verilemez, yöneticinize danışın.');
-  const ok = R.fifo.marj >= (HEDIYE === null ? AYAR.esikHediyesiz : AYAR.esikHediyeli);
+  // Hediyesiz: satılabilir minimumun %1,5 altına kadar FIFO'ya bakılmadan geçerli; daha aşağısında FIFO %12 aranır.
+  // Hediyeli: FIFO %6.
+  const ok = HEDIYE === null ? (fiyat >= Math.ceil(satilabilirMin() * (1 - AYAR.minAltiYuzde / 100)) || R.fifo.marj >= AYAR.esikHediyesiz) : R.fifo.marj >= AYAR.esikHediyeli;
   sonuc(ok ? 'ok' : 'no', HEDIYE === null ? (ok ? '✅ BU FİYATA PAKET YAPILABİLİR' : '❌ BU FİYATA PAKET YAPILAMAZ') : (ok ? '✅ HEDİYE EDİLEBİLİR' : '❌ HEDİYE EDİLEMEZ'));
 }
 
