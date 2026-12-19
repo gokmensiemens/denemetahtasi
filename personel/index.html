@@ -32,7 +32,6 @@ td.d{white-space:normal;min-width:200px;text-align:left}
 tr.hed td{background:#fff8e6}
 tfoot td{font-weight:bold;background:#f5f7fa}
 tr.smin td{background:#e6f6ec;color:#1a6b3a;font-size:14px}
-tr.pmin td{background:#fff3cd;color:#7a5a00;font-size:14px}
 .del{background:#dc3545;color:#fff;border:none;border-radius:4px;padding:3px 8px;cursor:pointer;font-size:11px}
 .empty{color:#888;text-align:center;padding:18px}
 .form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
@@ -372,9 +371,8 @@ const PK = (() => {
 </script>
 <script>
 // Personel ekranı: maliyet / kâr / toptan gösterilmez; sadece paketin hediyeyle onaylanıp onaylanmadığı.
-// Hediyeli paket onayı: FIFO net kâr / satış ≥ %8 (FIFO sadece Horoz stoğu üzerinden).
-// Hediyesiz paket: FIFO kontrolü yok; sınır = satılabilir minimum × (1 − %2), ödeme tipine göre HAVALE / TEK ÇEKİM / TAKSİT sütunu.
-const AYAR = { esikHediyeli: 8, minAltiYuzde: 2, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
+// Onay eşiği (FIFO net kâr / satış): hediyeli paket %6, hediyesiz paket %12. FIFO sadece Horoz stoğu üzerinden.
+const AYAR = { esikHediyeli: 6, esikHediyesiz: 12, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
 const BASE = '../';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -477,15 +475,6 @@ $('dd').addEventListener('mousedown', e => { const d = e.target.closest('[data-i
 $('q').addEventListener('blur', () => setTimeout(() => $('dd').style.display = 'none', 150));
 
 // ---------- tablo + sonuç ----------
-// satılabilir minimum (fiyat kontrol sitesiyle aynı: liste − BİP/PhaseOut − bundle), tüm ürünler dahil
-function minimumlar() {
-  const top = { h: 0, t: 0, k: 0, d: 0 };
-  SEPET.forEach(kod => { const u = DB.urun(kod);
-    top.h += Math.ceil(u.havale || 0); top.t += Math.ceil(u.tek || 0); top.k += Math.ceil(u.taksit || 0); top.d += Math.ceil(u.bip || 0) + Math.ceil(u.phase || 0); });
-  const b = +$('bundle').value || 0, f = x => Math.max(0, x - top.d - b), a = x => Math.ceil(f(x) * (1 - AYAR.minAltiYuzde / 100));
-  return { top, smin: { h: f(top.h), t: f(top.t), k: f(top.k) }, pmin: { h: a(top.h), t: a(top.t), k: a(top.k) } };
-}
-function odemeSutunu() { return !$('banka').value ? 'h' : (+$('taksit').value || 1) === 1 ? 't' : 'k'; }
 function ciz() {
   const t = $('t');
   if (!SEPET.length) { t.innerHTML = '<tr><td class="empty">Henüz ürün eklenmedi.</td></tr>'; return sonuc('na', 'Ürünleri ekleyin ve paket fiyatını yazın.'); }
@@ -502,8 +491,7 @@ function ciz() {
       const b = +$('bundle').value || 0, d = top.d, r = (lbl, f, cls = '') => `<tr class="${cls}"><td class="l" colspan="3">${lbl}</td><td>${f(top.h)}</td><td>${f(top.t)}</td><td>${f(top.k)}</td><td></td><td></td></tr>`;
       return r('BİP İndirimi (varsa PhaseOut)', () => d ? TL(d) : '—')
         + r('Bundle Hakedişi', () => b ? TL(b) : '—')
-        + r('Satılabilir Minimum Tutar', x => (x - d - b) > 0 ? TL(x - d - b) : '—', 'smin')
-        + r(`Minimum Paket Fiyatı (hediyesiz, %${AYAR.minAltiYuzde} altı)`, x => (x - d - b) > 0 ? TL(Math.ceil((x - d - b) * (1 - AYAR.minAltiYuzde / 100))) : '—', 'pmin');
+        + r('Satılabilir Minimum Tutar', x => (x - d - b) > 0 ? TL(x - d - b) : '—', 'smin');
     })() + `</tfoot>`;
   hesapla();
 }
@@ -526,14 +514,9 @@ function hesapla() {
   if (!fiyat) return sonuc('na', 'Paket satış fiyatını yazın.');
   const pos = posOran(); if (pos.yok) return sonuc('na', 'Bu banka için seçilen taksit sayısı yok.');
   if (!SEPET.some((k, i) => i !== HEDIYE)) return sonuc('na', 'Pakette hediye dışında en az bir ürün olmalı.');
-  if (HEDIYE === null) {
-    const s = odemeSutunu(), lim = minimumlar().pmin[s], ad = { h: 'HAVALE', t: 'TEK ÇEKİM', k: 'TAKSİT' }[s];
-    return fiyat >= lim ? sonuc('ok', `✅ BU FİYATA PAKET YAPILABİLİR (en düşük ${TL(lim)} ₺ · ${ad})`)
-                        : sonuc('no', `❌ BU FİYATA PAKET YAPILAMAZ (en düşük ${TL(lim)} ₺ · ${ad})`);
-  }
   const R = PK.hesapla(DB, SEPET.map((kod, i) => ({ kod, adet: 1, tip: i === HEDIYE ? 'hediye' : 'paket' })),
     { ...AYAR, paketFiyat: fiyat, posOran: pos.oran, bundleSecim: [{ hakedis: +$('bundle').value || 0, indirim: 0, hak: true }] });
-  const ok = R.fifo.marj >= AYAR.esikHediyeli;
+  const ok = R.fifo.marj >= (HEDIYE === null ? AYAR.esikHediyesiz : AYAR.esikHediyeli);
   sonuc(ok ? 'ok' : 'no', HEDIYE === null ? (ok ? '✅ BU FİYATA PAKET YAPILABİLİR' : '❌ BU FİYATA PAKET YAPILAMAZ') : (ok ? '✅ HEDİYE EDİLEBİLİR' : '❌ HEDİYE EDİLEMEZ'));
 }
 
