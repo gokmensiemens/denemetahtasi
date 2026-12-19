@@ -88,6 +88,8 @@ body.kilit header,body.kilit main{display:none}
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
+// ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
+// ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 const PK = (() => {
   const norm = s => String(s ?? '').trim().toUpperCase();
   const num = v => {
@@ -273,20 +275,25 @@ const PK = (() => {
     const kullanilan = {}; const sonuc = [];
     satirlar.forEach(s => {
       const u = db.urun(s.kod); if (!u) { sonuc.push({ ...s, yok: true }); return; }
-      const S = ayar.stokBaz === 'horoz' ? u.horoz : u.toplam;
       const lots = db.lots(s.kod) || [];
       // ayar.oncekiTuketim: önceki paketlerin bu koddan tükettiği adet (projeksiyon için)
       const yerel = kullanilan[s.kod] || 0; kullanilan[s.kod] = yerel + s.adet;
       const bas = yerel + ((ayar.oncekiTuketim || {})[s.kod] || 0);
+      // Horoz bazında: Horoz stoğu yetmiyorsa ürün mağazadan/teşhirden satılır → toplam stok üzerinden FIFO
+      const magazadan = ayar.stokBaz === 'horoz' && u.horoz < bas + s.adet;
+      const S = ayar.stokBaz === 'horoz' && !magazadan ? u.horoz : u.toplam;
       const birimler = []; let fifoTop = 0, fifoEksik = 0;
       for (let i = 0; i < s.adet; i++) {
         const p = S - bas - i; const l = p > 0 ? lotAt(lots, p) : null;
         if (l) { fifoTop += l.maliyet; birimler.push(l); } else { fifoEksik++; birimler.push(null); }
       }
       const toptanB = u.toptan; const toptanTop = toptanB !== null ? toptanB * s.adet : null;
-      // eksik FIFO birimleri toptandan, toptan yoksa FIFO ortalamasından tamamlanır
+      // eksik FIFO birimleri: toptan → yoksa son alış maliyeti → yoksa eldeki FIFO ortalaması; hiçbiri yoksa maliyet bilinmiyor (null)
       const fifoOrt = birimler.filter(Boolean).length ? fifoTop / birimler.filter(Boolean).length : null;
-      const fifoMal = fifoEksik ? (toptanB !== null ? fifoTop + fifoEksik * toptanB : (fifoOrt !== null ? fifoTop + fifoEksik * fifoOrt : null)) : fifoTop;
+      const sonAlis = lots.length ? lots[0].maliyet : null; // lots en yeni alıştan eskiye sıralı
+      const yedek = toptanB !== null ? toptanB : sonAlis !== null ? sonAlis : fifoOrt;
+      const yedekKaynak = toptanB !== null ? 'toptan' : sonAlis !== null ? 'son alış' : fifoOrt !== null ? 'FIFO ort.' : null;
+      const fifoMal = fifoEksik ? (yedek !== null ? fifoTop + fifoEksik * yedek : null) : fifoTop;
       const topMal = toptanTop !== null ? toptanTop : fifoMal;
       const listeBirim = u[ayar.fiyatTipi] || 0;
       const elle = s.fiyat !== undefined && s.fiyat !== null && s.fiyat !== '';
@@ -299,7 +306,7 @@ const PK = (() => {
       // satınalma primi: PRİM HARİÇ yazmayan ürünlerde FIFO maliyetinin %x'i
       const primDahil = !String(u.primHaric || '').trim();
       const satinalmaTL = primDahil && fifoMal ? fifoMal * (ayar.satinalmaOran || 0) / 100 : 0;
-      sonuc.push({ ...s, u, S, birimler, fifoMal, fifoEksik, topMal, toptanYok: toptanB === null, listeBirim, birimFiyat, elle, satis, satisListe: listeBirim * (s.tip === 'paket' ? s.adet : 0),
+      sonuc.push({ ...s, u, S, magazadan, birimler, fifoMal, fifoEksik, yedekKaynak: fifoEksik ? yedekKaynak : null, maliyetYok: fifoMal === null, topMal, toptanYok: toptanB === null, listeBirim, birimFiyat, elle, satis, satisListe: listeBirim * (s.tip === 'paket' ? s.adet : 0),
         normalDeger: (u.havale || 0) * s.adet, bipTL, hakTL, poTL, primDahil, satinalmaTL, katman: stokKatmanlari(lots, S) });
     });
     const P = sonuc.filter(r => !r.yok && r.tip === 'paket'), G = sonuc.filter(r => !r.yok && r.tip === 'hediye');
@@ -527,6 +534,8 @@ function hesapla() {
   if (!SEPET.some((k, i) => i !== HEDIYE)) return sonuc('na', 'Pakette hediye dışında en az bir ürün olmalı.');
   const R = PK.hesapla(DB, SEPET.map((kod, i) => ({ kod, adet: 1, tip: i === HEDIYE ? 'hediye' : 'paket' })),
     { ...AYAR, paketFiyat: fiyat, posOran: pos.oran, bundleSecim: [{ hakedis: +$('bundle').value || 0, indirim: 0, hak: true }] });
+  const yok = R.satirlar.filter(r => r.maliyetYok).map(r => r.kod);
+  if (yok.length) return sonuc('no', '⚠ ' + yok.join(', ') + ' için maliyet bulunamadı — karar verilemez, yöneticinize danışın.');
   const ok = R.fifo.marj >= (HEDIYE === null ? AYAR.esikHediyesiz : AYAR.esikHediyeli);
   sonuc(ok ? 'ok' : 'no', HEDIYE === null ? (ok ? '✅ BU FİYATA PAKET YAPILABİLİR' : '❌ BU FİYATA PAKET YAPILAMAZ') : (ok ? '✅ HEDİYE EDİLEBİLİR' : '❌ HEDİYE EDİLEMEZ'));
 }
