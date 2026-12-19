@@ -380,7 +380,7 @@ const PK = (() => {
 <script>
 // Personel ekranı: maliyet / kâr / toptan gösterilmez; sadece paketin hediyeyle onaylanıp onaylanmadığı.
 // Onay: hediyeli paket FIFO ≥ %6; hediyesiz paket satılabilir minimumun %1,5 altı veya üstü YA DA FIFO ≥ %12. FIFO Horoz stoğundan, yoksa mağaza stoğundan.
-const AYAR = { esikHediyeli: 6, esikHediyesiz: 12, minAltiYuzde: 1.5, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
+const AYAR = { esikHediyeli: 8, esikHediyesiz: 12, minAltiYuzde: 1.5, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
 const BASE = '../';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
