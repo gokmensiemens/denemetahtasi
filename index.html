@@ -104,10 +104,8 @@ body.kilit header,body.kilit main{display:none}
 <section class="card">
   <h2>1 · Ayarlar</h2>
   <div class="row">
-    <label class="f">Satış fiyat tipi
-      <select id="fiyatTipi"><option value="havale">HAVALE</option><option value="tek">TEK ÇEKİM</option><option value="taksit">TAKSİT 3/6</option></select></label>
     <label class="f">FIFO stok bazı
-      <select id="stokBaz"><option value="toplam">Toplam stok (tüm depo + mağaza)</option><option value="horoz">Sadece Horoz</option></select></label>
+      <select id="stokBaz"><option value="toplam">Toplam stok (tüm depo + mağaza)</option><option value="horoz">Sadece Horoz (yoksa toptan)</option><option value="horoz+magaza">Horoz, yoksa mağaza FIFO</option></select></label>
     <label class="f"><b style="color:var(--acc2)">Paket toplam satış fiyatı (₺)</b><input type="number" id="paketFiyat" placeholder="boş = ürün fiyatları" step="1000" style="width:150px;border-color:var(--acc)"></label>
     <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
     <label class="f">Satınalma primi % (gelir +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
@@ -374,9 +372,11 @@ const PK = (() => {
       // ayar.oncekiTuketim: önceki paketlerin bu koddan tükettiği adet (projeksiyon için)
       const yerel = kullanilan[s.kod] || 0; kullanilan[s.kod] = yerel + s.adet;
       const bas = yerel + ((ayar.oncekiTuketim || {})[s.kod] || 0);
-      // Horoz bazında: Horoz stoğu yetmiyorsa ürün mağazadan/teşhirden satılır → toplam stok üzerinden FIFO
-      const magazadan = ayar.stokBaz === 'horoz' && u.horoz < bas + s.adet;
-      const S = ayar.stokBaz === 'horoz' && !magazadan ? u.horoz : u.toplam;
+      // stokBaz: 'toplam' = tüm stok FIFO; 'horoz' = sadece Horoz, yetmeyen birim toptandan (mağaza stoğuna bakılmaz);
+      // 'horoz+magaza' = Horoz yetmiyorsa ürün mağazadan/teşhirden satılır → toplam stok üzerinden FIFO
+      const horozBaz = ayar.stokBaz === 'horoz' || ayar.stokBaz === 'horoz+magaza';
+      const magazadan = ayar.stokBaz === 'horoz+magaza' && u.horoz < bas + s.adet;
+      const S = horozBaz && !magazadan ? u.horoz : u.toplam;
       const birimler = []; let fifoTop = 0, fifoEksik = 0;
       for (let i = 0; i < s.adet; i++) {
         const p = S - bas - i; const l = p > 0 ? lotAt(lots, p) : null;
@@ -612,9 +612,11 @@ function ekle(kod, adet, tip) {
 }
 
 // ---------- render ----------
+// fiyat tipi 3. bölümdeki ödeme seçiminden: banka yok → HAVALE, tek çekim → TEK ÇEKİM, taksit → TAKSİT
+function odemeTipi() { return !$('banka').value ? 'havale' : $('banka').value.startsWith('kredi:') || (+$('taksit').value || 1) > 1 ? 'taksit' : 'tek'; }
 function ayar() {
   const bs = [{ hakedis: +(ST.ayar?.bundleHak) || 0, indirim: 0, hak: true }];
-  return { fiyatTipi: $('fiyatTipi').value, stokBaz: $('stokBaz').value, hedefTL: 0, hedefYuzde: 0, ekIndirim: 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0, digerGider: +$('digerGider').value || 0,
+  return { fiyatTipi: odemeTipi(), stokBaz: $('stokBaz').value, hedefTL: 0, hedefYuzde: 0, ekIndirim: 0, bundleSecim: bs, paketFiyat: +$('paketFiyat').value || 0, hediyeBedel: $('hediyeBedel').value === '' ? 5 : +$('hediyeBedel').value, posOran: +$('posOran').value || 0, digerGider: +$('digerGider').value || 0,
     satinalmaOran: +$('satinalmaOran').value || 0, satisPrimOran: +$('satisPrimOran').value || 0 };
 }
 let SON = null;
@@ -799,7 +801,7 @@ function ozet() {
 
 // ---------- olaylar ----------
 arama($('qP'), $('ddP'), 'paket'); arama($('qH'), $('ddH'), 'hediye');
-const AYAR_ID = ['fiyatTipi', 'stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
+const AYAR_ID = ['stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'posOran', 'hediyeBedel', 'banka', 'taksit', 'digerGider', 'digerAciklama'];
 [...AYAR_ID, 'sBaz', 'sGrup', 'sMod', 'pSay'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
