@@ -90,6 +90,7 @@ body.kilit header,body.kilit main{display:none}
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 // ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
+// ===== Paket Oluşturucu – çekirdek mantık (tarayıcı + node ortak) =====
 const PK = (() => {
   const norm = s => String(s ?? '').trim().toUpperCase();
   const num = v => {
@@ -279,9 +280,11 @@ const PK = (() => {
       // ayar.oncekiTuketim: önceki paketlerin bu koddan tükettiği adet (projeksiyon için)
       const yerel = kullanilan[s.kod] || 0; kullanilan[s.kod] = yerel + s.adet;
       const bas = yerel + ((ayar.oncekiTuketim || {})[s.kod] || 0);
-      // Horoz bazında: Horoz stoğu yetmiyorsa ürün mağazadan/teşhirden satılır → toplam stok üzerinden FIFO
-      const magazadan = ayar.stokBaz === 'horoz' && u.horoz < bas + s.adet;
-      const S = ayar.stokBaz === 'horoz' && !magazadan ? u.horoz : u.toplam;
+      // stokBaz: 'toplam' = tüm stok FIFO; 'horoz' = sadece Horoz, yetmeyen birim toptandan (mağaza stoğuna bakılmaz);
+      // 'horoz+magaza' = Horoz yetmiyorsa ürün mağazadan/teşhirden satılır → toplam stok üzerinden FIFO
+      const horozBaz = ayar.stokBaz === 'horoz' || ayar.stokBaz === 'horoz+magaza';
+      const magazadan = ayar.stokBaz === 'horoz+magaza' && u.horoz < bas + s.adet;
+      const S = horozBaz && !magazadan ? u.horoz : u.toplam;
       const birimler = []; let fifoTop = 0, fifoEksik = 0;
       for (let i = 0; i < s.adet; i++) {
         const p = S - bas - i; const l = p > 0 ? lotAt(lots, p) : null;
@@ -380,7 +383,7 @@ const PK = (() => {
 <script>
 // Personel ekranı: maliyet / kâr / toptan gösterilmez; sadece paketin hediyeyle onaylanıp onaylanmadığı.
 // Onay: hediyeli paket FIFO ≥ %6; hediyesiz paket satılabilir minimumun %1,5 altı veya üstü YA DA FIFO ≥ %12. FIFO Horoz stoğundan, yoksa mağaza stoğundan.
-const AYAR = { esikHediyeli: 8, esikHediyesiz: 12, minAltiYuzde: 1.5, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz' };
+const AYAR = { esikHediyeli: 8, esikHediyesiz: 16, minAltiYuzde: 1.5, digerGider: 5000, satisPrimOran: 1, satinalmaOran: 12.25, hediyeBedel: 5, fiyatTipi: 'taksit', stokBaz: 'horoz+magaza' };
 const BASE = '../';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
