@@ -110,8 +110,6 @@ body.kilit header,body.kilit main{display:none}
     <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
     <label class="f">Satınalma primi % (gelir +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
     <span style="flex:1"></span>
-    <span class="mut" id="ayarDurum" style="font-size:11px"></span>
-    <button class="ghost" onclick="ayarlarIndir()" title="Ekrandaki ayarları ayarlar.json olarak indirir; repoya yükleyince herkes için geçerli olur">⬇ Ayarları indir</button>
     <button class="ghost" id="kopyala">📋 Özeti kopyala</button>
     <button class="ghost" id="temizle">Paketi temizle</button>
   </div>
@@ -529,14 +527,6 @@ let ORTAK = {};
 async function ayarlarYukle() {
   try { const r = await fetch('./ayarlar.json?_=' + Date.now()); if (r.ok) ORTAK = await r.json(); } catch (e) {}
   SABIT.forEach(k => { if (ORTAK[k] !== undefined && $(k)) $(k).value = ORTAK[k]; });
-  $('ayarDurum').textContent = Object.keys(ORTAK).length ? 'Ayarlar: repodaki ayarlar.json' : '⚠ ayarlar.json okunamadı, varsayılanlar kullanılıyor';
-}
-function ayarlarIndir() {
-  const o = { ...ORTAK };
-  SABIT.forEach(k => { const v = $(k).value; o[k] = $(k).type === 'number' ? +v : v; });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' }));
-  a.download = 'ayarlar.json'; a.click();
 }
 async function repodanYukle() {
   await ayarlarYukle();
