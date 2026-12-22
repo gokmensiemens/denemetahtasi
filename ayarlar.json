@@ -1,0 +1,12 @@
+{
+  "_aciklama": "Paket oluşturucu ve personel sayfasının ortak ayarları. Ondalıkta nokta kullanın (12.25 gibi).",
+  "stokBaz": "horoz+magaza",
+  "satinalmaOran": 12.25,
+  "satisPrimOran": 1,
+  "digerGider": 5000,
+  "digerAciklama": "",
+  "hediyeBedel": 5,
+  "esikHediyeli": 6,
+  "esikHediyesiz": 12,
+  "minAltiYuzde": 1.5
+}
