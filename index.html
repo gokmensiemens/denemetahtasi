@@ -110,6 +110,8 @@ body.kilit header,body.kilit main{display:none}
     <label class="f">Hediye fatura bedeli (₺/adet)<input type="number" id="hediyeBedel" value="5" step="1"></label>
     <label class="f">Satınalma primi % (gelir +, prim hariç olmayanlarda FIFO maliyet üzerinden)<input type="number" id="satinalmaOran" value="12.25" step="0.25"></label>
     <span style="flex:1"></span>
+    <span class="mut" id="ayarDurum" style="font-size:11px"></span>
+    <button class="ghost" onclick="ayarlarIndir()" title="Ekrandaki ayarları ayarlar.json olarak indirir; repoya yükleyince herkes için geçerli olur">⬇ Ayarları indir</button>
     <button class="ghost" id="kopyala">📋 Özeti kopyala</button>
     <button class="ghost" id="temizle">Paketi temizle</button>
   </div>
@@ -521,7 +523,23 @@ async function dosyaOku(ad) {
   if (!res.ok) throw new Error(res.status);
   return XLSX.read(await res.arrayBuffer(), { type: 'array' });
 }
+// Ortak ayarlar (repodaki ayarlar.json): her açılışta buradan gelir, tarayıcıya kaydedilmez
+const SABIT = ['stokBaz', 'satinalmaOran', 'satisPrimOran', 'hediyeBedel', 'digerGider', 'digerAciklama'];
+let ORTAK = {};
+async function ayarlarYukle() {
+  try { const r = await fetch('./ayarlar.json?_=' + Date.now()); if (r.ok) ORTAK = await r.json(); } catch (e) {}
+  SABIT.forEach(k => { if (ORTAK[k] !== undefined && $(k)) $(k).value = ORTAK[k]; });
+  $('ayarDurum').textContent = Object.keys(ORTAK).length ? 'Ayarlar: repodaki ayarlar.json' : '⚠ ayarlar.json okunamadı, varsayılanlar kullanılıyor';
+}
+function ayarlarIndir() {
+  const o = { ...ORTAK };
+  SABIT.forEach(k => { const v = $(k).value; o[k] = $(k).type === 'number' ? +v : v; });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' }));
+  a.download = 'ayarlar.json'; a.click();
+}
 async function repodanYukle() {
+  await ayarlarYukle();
   const AD = { fiyat: 'Fiyat', maliyet: 'Maliyet', stok: 'Horoz stok', komisyon: 'Komisyon' }; // toptan fiyatları fiyat dosyasının TOPTAN sütunundan
   let liste = null, M = {};
   try { liste = await repoListesi(); } catch (e) {}
@@ -805,7 +823,7 @@ const AYAR_ID = ['stokBaz', 'satinalmaOran', 'satisPrimOran', 'paketFiyat', 'pos
 [...AYAR_ID, 'sBaz', 'sGrup', 'sMod', 'pSay'].forEach(id => $(id).addEventListener('change', () => {
   if (id === 'banka' || id === 'taksit') komisyonUygula(); ST.ayar = { ...(ST.ayar || {}), ...Object.fromEntries(AYAR_ID.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value])) }; kaydet(); render(); }));
 $('sQ').addEventListener('input', () => render());
-if (ST.ayar) Object.entries(ST.ayar).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
+if (ST.ayar) Object.entries(ST.ayar).forEach(([k, v]) => { const el = $(k); if (!el || SABIT.includes(k)) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
 document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.g) { ST.ayar = { ...(ST.ayar || {}), [el.dataset.g]: el.value }; kaydet(); render(); return; }
