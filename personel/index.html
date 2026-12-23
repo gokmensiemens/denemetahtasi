@@ -475,8 +475,29 @@ function posOran() {
 }
 
 // ---------- arama ----------
-let act = 0, bulunan = [];
+let act = 0, bulunan = [], COKLU = null;
+// birden fazla kod yapıştırıldıysa (boşluk / satır / virgül ile ayrılmış) hepsini tek seferde ekle
+function cokluBul() {
+  const ks = $('q').value.trim().split(/[\s,;]+/).filter(Boolean);
+  if (!DB || ks.length < 2) return null;
+  const var_ = [], yok = [];
+  ks.forEach(k => { const u = DB.urun(k); u ? var_.push(u) : yok.push(k); });
+  return var_.length >= 2 || (var_.length && !yok.length) ? { var_, yok } : null;
+}
+function cokluEkle() {
+  const c = COKLU; if (!c) return; COKLU = null;
+  c.var_.forEach(u => { SEPET.push(u.kod); if (HEDIYE === null && /kahve/i.test(u.acik)) HEDIYE = SEPET.length - 1; });
+  $('q').value = c.yok.join(' '); $('dd').style.display = 'none'; $('q').focus(); ciz();
+  if (c.yok.length) { const dd = $('dd'); dd.innerHTML = '<div style="color:#b42318">Bulunamayan kod(lar) kutuda bırakıldı: ' + esc(c.yok.join(', ')) + '</div>'; dd.style.display = ''; }
+}
 function ara() {
+  COKLU = cokluBul();
+  if (COKLU) {
+    const dd = $('dd'); bulunan = []; act = 0;
+    dd.innerHTML = `<div data-c="1" class="act"><span class="k">➕ ${COKLU.var_.length} ürünü ekle</span><span>${esc(COKLU.var_.map(u => u.kod).join(', '))}</span>`
+      + (COKLU.yok.length ? `<span class="s" style="color:#b42318">bulunamadı: ${esc(COKLU.yok.join(', '))}</span>` : '<span class="s">Enter</span>') + '</div>';
+    dd.style.display = ''; return;
+  }
   const q = trl($('q').value.trim()); const dd = $('dd');
   if (!DB || q.length < 2) { dd.style.display = 'none'; return; }
   const ws = q.split(/\s+/);
@@ -498,12 +519,18 @@ $('q').addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); e.preventDefault(); }
   else if (e.key === 'Enter') {
     e.preventDefault();
+    if (COKLU) return cokluEkle();
     const tam = DB && DB.urun($('q').value.trim());   // tam kod yapıştırıldıysa direkt ekle
     return ekle(tam || bulunan[act]);
   } else if (e.key === 'Escape') { $('dd').style.display = 'none'; return; } else return;
   [...$('dd').children].forEach((c, i) => c.classList.toggle('act', i === act));
 });
-$('dd').addEventListener('mousedown', e => { const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); ekle(bulunan[+d.dataset.i]); } });
+$('q').addEventListener('paste', e => {   // Excel'den alt alta kopyalanan kodlar tek satıra
+  const t = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\r\n\t]/.test(t)) return;
+  e.preventDefault(); const q = $('q'), s = q.selectionStart, en = q.selectionEnd;
+  q.value = q.value.slice(0, s) + t.trim().replace(/[\r\n\t]+/g, ' ') + q.value.slice(en); ara();
+});
+$('dd').addEventListener('mousedown', e => { if (e.target.closest('[data-c]')) { e.preventDefault(); return cokluEkle(); } const d = e.target.closest('[data-i]'); if (d) { e.preventDefault(); ekle(bulunan[+d.dataset.i]); } });
 $('q').addEventListener('blur', () => setTimeout(() => $('dd').style.display = 'none', 150));
 
 // ---------- tablo + sonuç ----------
